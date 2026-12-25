@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Local build caches, fetched fonts, and compiled test binaries
+.local/
+dist/
+
+# Font binaries (fetched on demand via Tools/fetch-fonts.mjs)
+*.ttf
+
+# Logs & temporary files
+*.log
+*.tmp
+*.tmp-*
+
+# macOS & editor clutter
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.vscode/
+.idea/

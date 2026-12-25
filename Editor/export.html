@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-tuned>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src tabbymark-image:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="export.css">
+<script defer src="export.js"></script>
+<title>导出当前文稿</title>
+</head>
+<body>
+<div id="export-shell">
+  <header id="export-toolbar">
+    <div class="export-title"><strong>导出当前文稿</strong><span id="export-document-name"></span></div>
+    <div class="export-options">
+      <label>格式
+        <select id="export-format">
+          <option value="pdf">PDF</option>
+          <option value="jpg">JPG</option>
+        </select>
+      </label>
+      <label>配色
+        <select id="export-palette">
+          <option value="plain">白底黑字</option>
+          <option value="reading">阅读主题</option>
+        </select>
+      </label>
+      <label>纸纹
+        <select id="export-texture">
+          <option value="follow">跟随阅读</option>
+          <option value="none">无</option>
+          <option value="grid">字符格</option>
+          <option value="lines">记事本横线</option>
+        </select>
+      </label>
+      <label id="export-orientation-label">纸张
+        <select id="export-orientation">
+          <option value="portrait">A4 纵向</option>
+          <option value="landscape">A4 横向</option>
+        </select>
+      </label>
+    </div>
+    <div class="export-actions">
+      <button id="export-cancel" type="button">取消</button>
+      <button id="export-go" type="button">导出…</button>
+    </div>
+  </header>
+  <div id="export-warnings" role="status" hidden></div>
+  <div id="export-preview"><div id="reading"><main><article id="body"></article></main></div></div>
+  <footer id="export-status" role="status">正在载入文稿…</footer>
+</div>
+</body>
+</html>

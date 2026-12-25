@@ -1,0 +1,150 @@
+/* Adapted from The Monospace Web v0.1.5 by Oskar Wickström (MIT).
+   Source 6992b7c1a9051bbf969fc491c1af775a36d59449, see Monospace-LICENSE.txt. */
+:root[data-theme="monospace"] {
+  --ink: #000;
+  --paper: #fff;
+  --secondary: #666;
+  --rule: #000;
+  --accent: var(--ink);
+  --code: var(--paper);
+  --leading: 1.2;
+  --han: "PingFang SC", sans-serif;
+  --mono-font: "App Mono", var(--han), ui-monospace, monospace;
+}
+:root[data-mono-appearance="monoDark"] {
+  --ink: #fff; --paper: #000; --secondary: #aaa;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-mono-appearance="monoSystem"] {
+    --ink: #fff; --paper: #000; --secondary: #aaa;
+  }
+}
+:root[data-theme="monospace"] :is(#reading, #writing:not(.source)) {
+  container-type: inline-size;
+  --rule: var(--ink);
+}
+:root[data-theme="monospace"] :is(#reading main, #writing:not(.source) .cm-content) {
+  --base-cell: 16px;
+  --cell: calc(var(--base-cell) * var(--type-scale, 1));
+  --row: calc(var(--cell) * var(--leading, 1.2));
+  --inset: 2ch;
+  --en-size: var(--cell);
+  --zh-size: var(--cell);
+  font: var(--reading-weight, 500) var(--cell)/var(--row) var(--mono-font);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-synthesis: style;
+  width: min(80ch, 100%);
+  width: min(80ch, round(down, 100%, 1ch));
+  padding: var(--row) var(--inset);
+  margin: 0 auto;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 480px) {
+  :root[data-theme="monospace"] :is(#reading main, #writing:not(.source) .cm-content) {
+    --base-cell: 14px;
+    --inset: 1ch;
+  }
+}
+:root[data-theme="monospace"] #body,
+:root[data-theme="monospace"] #writing:not(.source) .cm-line {
+  font: inherit;
+  text-wrap: wrap;
+  line-break: auto;
+}
+:root[data-theme="monospace"] #body :is(h1,h2,h3,h4,h5,h6),
+:root[data-theme="monospace"] #writing:not(.source) :is(.md-h1,.md-h2,.md-h3,.md-h4,.md-h5,.md-h6) {
+  font: 800 var(--cell)/var(--row) var(--mono-font);
+  text-wrap: wrap;
+}
+:root[data-theme="monospace"] #body :is(h1,h2,h3,h4,h5,h6) {
+  margin: calc(2 * var(--row)) 0 var(--row);
+}
+:root[data-theme="monospace"] #body h1,
+:root[data-theme="monospace"] #writing:not(.source) .md-h1 {
+  font-size: calc(2 * var(--cell));
+  line-height: calc(2 * var(--row));
+}
+:root[data-theme="monospace"] #body h1 { margin-bottom: calc(2 * var(--row)); }
+:root[data-theme="monospace"] #body :is(h1,h2),
+:root[data-theme="monospace"] #writing:not(.source) :is(.md-h1,.md-h2) { text-transform: uppercase; }
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) :is(strong,.md-bold) {
+  font-weight: 800; text-decoration: none;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) :is(a,.md-link) {
+  color: inherit; text-decoration: underline 2px; text-underline-offset: auto;
+}
+:root[data-theme="monospace"] #body p { margin: var(--row) 0; hyphens: auto; }
+:root[data-theme="monospace"] #body :is(ul,ol) { margin: 0 0 var(--row); padding: 0; }
+:root[data-theme="monospace"] #body ul { list-style-type: square; padding-left: 2ch; }
+:root[data-theme="monospace"] #body ol { list-style: none; counter-reset: item; }
+:root[data-theme="monospace"] #body ol > li::before {
+  content: counters(item, ".") ". "; counter-increment: item; font-weight: 600;
+}
+:root[data-theme="monospace"] #body li { margin: 0; }
+:root[data-theme="monospace"] #body li :is(ul,ol) { margin: 0; padding-left: 3ch; }
+:root[data-theme="monospace"] #body li::marker { line-height: 0; }
+:root[data-theme="monospace"] #body blockquote {
+  color: inherit; border-left: 2px solid; padding-left: 2ch; margin: var(--row) 0;
+}
+:root[data-theme="monospace"] #body .mono-contents { display: block; margin-block: var(--row); }
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) hr {
+  position: relative; height: var(--row); border: none; color: inherit;
+  margin: calc(1.5 * var(--row)) 0;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) hr::after {
+  content: ""; position: absolute; inset: calc(var(--row) / 2 - 2px) 0 auto;
+  border-top: 6px double;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) table {
+  display: table; position: relative; top: calc(var(--row) / 2);
+  width: 100%; width: round(down, 100%, 1ch); margin: 0 0 calc(2 * var(--row));
+  border-collapse: collapse; font: inherit;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) :is(th,td) {
+  border: 2px solid;
+  padding: calc(var(--row) / 2) calc(1ch - 1px) calc(var(--row) / 2 - 2px);
+  line-height: var(--row); vertical-align: top; text-align: left;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) th { font-weight: 700; }
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) tbody tr:first-child > * {
+  padding-top: calc(var(--row) / 2 - 2px);
+}
+:root[data-theme="monospace"] #body .mono-header h1 { margin: 0; }
+:root[data-theme="monospace"] #body .mono-header td:last-child:not(:first-child) { text-align: right; }
+:root[data-theme="monospace"] #body .mono-header tr:first-child td:first-child { width: 100%; }
+:root[data-theme="monospace"] #body .mono-header :is(th,td:last-child:not(:first-child)) {
+  white-space: nowrap; width: 1%;
+}
+@container (max-width: 560px) {
+  :root[data-theme="monospace"] #body .mono-header :is(th,td:last-child:not(:first-child)) {
+    white-space: normal; width: auto;
+  }
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) :is(pre,code,.md-code,.md-fence,.md-table) {
+  font: 600 var(--cell)/var(--row) var(--mono-font);
+  color: inherit; background: none; padding: 0; border-radius: 0;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) pre {
+  white-space: pre; overflow: auto hidden; margin: var(--row) 0;
+}
+:root[data-theme="monospace"] :is(#body, #writing:not(.source)) ::-webkit-scrollbar {
+  height: var(--row);
+}
+:root[data-theme="monospace"] :is(#body, #writing) pre::before { display: none; }
+:root[data-theme="monospace"] #body figure { margin: calc(2 * var(--row)) 3ch; }
+:root[data-theme="monospace"] #body figure { padding-bottom: var(--mono-pad, 0); }
+:root[data-theme="monospace"] #body figure img {
+  display: block; width: 100%; height: auto; padding-bottom: 0;
+}
+:root[data-theme="monospace"] #writing .inline-image { padding-bottom: var(--mono-pad, 0); }
+:root[data-theme="monospace"] #writing .inline-image img { padding-bottom: 0; }
+:root[data-theme="monospace"] #body figcaption {
+  text-align: left; color: inherit; font: inherit; font-style: italic; margin-top: var(--row);
+}
+:root[data-theme="monospace"] #writing .rendered > :only-child { margin: 0; top: 0; }
+:root[data-theme="monospace"] #writing:not(.source) .bullet { font-size: 0; }
+:root[data-theme="monospace"] #writing:not(.source) .bullet::after {
+  content: "▪"; font-size: var(--cell); color: var(--ink);
+}
+:root[data-theme="monospace"] #body > :first-child { margin-top: 0; }

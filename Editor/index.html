@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" data-tuned>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src tabbymark-image:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="editor.css">
+<script defer src="editor.js"></script>
+<title>TabbyMark</title>
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2.5 6.5q0-2 2-2h5l2.5 3h7.5q2 0 2 2v8q0 2-2 2h-15q-2 0-2-2z"/></symbol>
+  <symbol id="new" viewBox="0 0 24 24"><path d="M14 4H5Q3 4 3 6v13q0 2 2 2h13q2 0 2-2v-9M10 11l10-10 3 3-10 10-4 1z"/></symbol>
+  <symbol id="page" viewBox="0 0 24 24"><path d="M5 2.5h9l5 5v14H5zM14 3v5h5m-11 5h8m-8 4h5"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8.5 8.5 0 1 0 0 5M20 4v6h-6"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M8 14v6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<aside id="sidebar" aria-label="文件夹">
+  <div class="bar">
+    <div class="sb-spacer"></div>
+    <button data-action="folder" title="打开文件夹 ⇧⌘O" aria-label="打开文件夹"><svg><use href="#folder"/></svg></button>
+    <button data-action="refresh" title="刷新目录 ⌘R" aria-label="刷新目录"><svg><use href="#refresh"/></svg></button>
+    <button data-action="new" title="新建文稿 ⌘N" aria-label="新建文稿"><svg><use href="#new"/></svg></button>
+    <button data-action="sidebar" title="隐藏目录 ⌘\" aria-label="隐藏目录"><svg><use href="#panel"/></svg></button>
+  </div>
+  <button id="sb-search" data-action="quickOpen" title="快速打开 ⌘K" aria-label="快速打开">
+    <svg><use href="#search"/></svg>
+    <span>搜索文稿…</span>
+    <kbd>⌘K</kbd>
+  </button>
+  <div class="sb-heading">
+    <button id="root" data-action="folder" title="打开文件夹">文件夹</button>
+  </div>
+  <div id="tree"></div>
+  <div id="recent"><button data-action="recent">最近打开</button></div>
+</aside>
+<div id="workspace">
+  <div class="bar">
+    <button id="show-sidebar" data-action="sidebar" title="显示目录 ⌘\" aria-label="显示目录"><svg><use href="#panel"/></svg></button>
+    <div id="title"></div>
+    <div id="tabs" role="group" aria-label="打开的文稿" hidden></div>
+    <div id="overflow" popover="auto" role="group" aria-label="其他文稿"></div>
+    <div id="modes" role="group" aria-label="文稿视图">
+      <button data-mode="write" title="原位编辑 ⌘1">写作</button>
+      <button data-mode="source" title="Markdown 源码 ⌘2">源码</button>
+      <button data-mode="read" title="阅读 ⌘3">阅读</button>
+    </div>
+    <select id="themes" aria-label="排版主题" title="切换排版主题"></select>
+    <button id="adjustTheme" data-action="adjustTheme" title="调整当前主题…" aria-label="调整当前主题…"><svg><use href="#tune"/></svg></button>
+    <button id="saveButton" data-action="save" title="保存 ⌘S" aria-label="保存"><svg><use href="#save"/></svg></button>
+  </div>
+  <div id="readonly-banner" role="status" hidden>
+    <svg><use href="#lock"/></svg>
+    <strong>外部软链接文稿 · 只读预览</strong>
+    <span>该链接指向当前目录之外，为安全起见仅支持预览，不可编辑或保存。</span>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div id="writing"></div>
+  <div id="reading" hidden tabindex="0"><main><article id="body"></article></main></div>
+  <div id="status">
+    <span id="saved"></span>
+    <button data-action="sample" id="sample">试写示例</button>
+    <span id="count"></span>
+    <span id="position"></span>
+  </div>
+</div>
+<dialog id="quick" aria-label="快速打开">
+  <div class="query">
+    <svg><use href="#search"/></svg>
+    <input autofocus autocomplete="off" spellcheck="false" role="combobox" aria-label="文件名或路径"
+      aria-controls="matches" aria-expanded="true" placeholder="输入文件名或路径…">
+    <button aria-label="关闭快速打开">Esc</button>
+  </div>
+  <div id="matches" role="listbox" aria-label="匹配的文稿"></div>
+  <div class="quick-status"><span role="status"></span><span>↑ ↓ 选择　↵ 打开</span></div>
+</dialog>
+<dialog id="theme-panel" aria-labelledby="theme-panel-title">
+  <div class="tp-head">
+    <div><strong id="theme-panel-title">调整当前主题</strong><span id="theme-panel-view"></span></div>
+    <button type="button" id="theme-panel-close" aria-label="取消并关闭">×</button>
+  </div>
+  <label class="tp-check"><input type="checkbox" id="theme-sync"> 写作与阅读使用同一设置</label>
+  <div id="theme-sync-choice" hidden>
+    <p>重新同步时选用哪一份设置？</p>
+    <div class="tp-choice"><button type="button" data-sync="writing">使用写作</button><button type="button" data-sync="reading">使用阅读</button><button type="button" data-sync-cancel>取消</button></div>
+  </div>
+  <fieldset>
+    <legend>文字</legend>
+    <label for="theme-scale">字号 <output id="theme-scale-value">100%</output></label>
+    <input id="theme-scale" type="range" min="80" max="150" step="5" value="100">
+    <label for="theme-weight">字重</label>
+    <select id="theme-weight"></select>
+    <p id="theme-weight-note" hidden></p>
+    <label for="theme-leading">行距 <output id="theme-leading-value">1.45</output></label>
+    <input id="theme-leading" type="range" min="1.2" max="2.5" step="0.01" value="1.45">
+  </fieldset>
+  <fieldset>
+    <legend>纸面</legend>
+    <label for="theme-paper">纸色</label>
+    <select id="theme-paper"></select>
+    <label for="theme-texture">纸纹</label>
+    <select id="theme-texture"></select>
+    <label for="theme-han">中文字体</label>
+    <select id="theme-han"></select>
+  </fieldset>
+  <div class="tp-reset">
+    <button type="button" id="theme-reset-view">重置当前视图</button>
+    <button type="button" id="theme-reset-theme">恢复整个主题</button>
+  </div>
+  <div class="tp-actions">
+    <button type="button" id="theme-cancel">取消</button>
+    <button type="button" id="theme-done">完成</button>
+  </div>
+</dialog>
+</body>
+</html>

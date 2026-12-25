@@ -1,0 +1,4 @@
+/* Trimmed desktop subset of the shared typography-study stylesheet.
+   The desktop editor and export preview do not enable the typography-study
+   faces; their active scale lives in styles/typography.css, so no blog-only
+   rules from the original sheet are carried over. */

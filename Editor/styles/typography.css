@@ -1,0 +1,42 @@
+/* Reading sizes and text treatment shared by the desktop editor and export preview. */
+:is([data-tuned], [data-reader]) {
+  --en-size: 16px;
+  --zh-size: 18px;
+  --en-title: 28px;
+  --en-section: 21px;
+  --en-subsection: 17px;
+  --zh-title: 30px;
+  --zh-section: 23px;
+  --zh-subsection: 19px;
+  --accent: #075b80;
+}
+@media (max-width: 660px) {
+  :is([data-tuned], [data-reader]) {
+    --en-size: 15px;
+    --zh-size: 17px;
+  }
+}
+:is([data-tuned], [data-reader]) a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+  text-decoration-color: currentColor;
+}
+:is([data-tuned], [data-reader]) a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+:is([data-tuned], [data-reader]) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+:is([data-tuned], [data-reader]) :is(h1,h2,h3) {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+:is([data-tuned], [data-reader]) strong { font-weight: 500; }
+:is([data-tuned], [data-reader]) :lang(zh) strong {
+  font-weight: 300;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: .22em;
+}

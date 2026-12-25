@@ -1,0 +1,39 @@
+{
+  "name": "tabbymark",
+  "version": "0.1.0",
+  "buildNumber": 1,
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.7.1",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "version:show": "node Tools/version.mjs show",
+    "version:verify": "node Tools/archive.mjs --verify",
+    "version:bump": "node Tools/version.mjs bump",
+    "package": "./Tools/package.sh",
+    "release": "./Tools/package.sh --release",
+    "build": "./build.sh",
+    "test": "./test.sh"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/legacy-modes": "6.5.5",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/javascript": "1.5.8",
+    "@lezer/json": "1.0.3",
+    "@lezer/markdown": "1.8.3",
+    "@lezer/python": "1.1.22",
+    "markdown-it": "15.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fontverter": "2.1.0"
+  }
+}

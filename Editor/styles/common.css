@@ -1,0 +1,3 @@
+/* Desktop subset of the shared UI stylesheet: font faces and reading scale. */
+@import "./fonts/mono.css";
+@import "./typography.css";

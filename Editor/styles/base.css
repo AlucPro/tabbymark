@@ -1,0 +1,4 @@
+/* Trimmed desktop subset of the shared base stylesheet.
+   The original sheet is blog-page layout (masthead, archive list, terminal
+   face); the desktop editor and export preview get these resets from
+   styles/post.css and do not import this file. */

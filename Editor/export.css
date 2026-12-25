@@ -1,0 +1,87 @@
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  display: block; margin: 0; background: var(--paper); color: var(--ink);
+  font: 13px/1.45 var(--ui);
+}
+#export-shell { display: flex; flex-direction: column; width: 100%; height: 100%; }
+#export-toolbar {
+  display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--side);
+  color: var(--ink); font: 12px/1.4 var(--ui); -webkit-user-select: none;
+}
+.export-title { display: flex; flex-direction: column; gap: 2px; min-width: 150px; margin-right: auto; }
+.export-title strong { font-size: 13px; }
+.export-title span { overflow: hidden; color: var(--secondary); text-overflow: ellipsis; white-space: nowrap; }
+.export-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; }
+.export-options label { display: flex; align-items: center; gap: 5px; color: var(--secondary); }
+#export-toolbar select {
+  height: 26px; padding: 2px 5px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 5px; font: inherit;
+}
+.export-actions { display: flex; gap: 6px; }
+#export-toolbar button, #export-cancel, #export-go {
+  justify-content: center; padding: 5px 11px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink); font: inherit; cursor: default;
+}
+#export-toolbar button:hover, #export-cancel:hover, #export-go:hover { color: var(--accent); background: var(--active); }
+#export-go { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+#export-go:hover { color: var(--paper); filter: brightness(1.08); }
+#export-go:disabled { opacity: .55; }
+#export-warnings {
+  flex: none; padding: 8px 16px; border-bottom: 1px solid var(--line);
+  background: var(--active); color: var(--accent); font: 12px/1.5 var(--ui);
+}
+#export-preview { flex: 1; min-height: 0; overflow: auto; background: var(--paper); }
+#export-preview #reading { flex: none; min-height: 0; overflow: visible; }
+#export-preview #reading:focus-visible { outline: none; }
+#export-status {
+  flex: none; padding: 7px 16px; border-top: 1px solid var(--line);
+  background: var(--side); color: var(--secondary); font: 12px/1.45 var(--ui);
+}
+.export-missing {
+  display: block; margin: 0; padding: 12px 8px; color: var(--secondary);
+  border: 1px dashed var(--secondary); font-style: italic; text-align: center;
+}
+
+/* PDF's text layer must keep Chinese searchable. Some system CJK fonts map
+   glyphs to compatibility ideographs in WebKit's PDF output; use a close
+   Hiragino font for PDF only, keeping the reading family for JPG. */
+html.export-plain {
+  --paper: #fff !important; --ink: #111 !important; --secondary: #646870 !important;
+  --accent: #075b80 !important; --code: #f4f4f1 !important; --rule: #c5c8ca !important;
+  --selection: #cfe4ee !important;
+  --tok-keyword: #83375d !important; --tok-string: #226342 !important;
+  --tok-comment: #58616b !important; --tok-number: #94450d !important; --tok-name: #155b87 !important;
+}
+html.export-plain #reading {
+  --paper: #fff !important; --ink: #111 !important; --secondary: #646870 !important;
+  --accent: #075b80 !important; --code: #f4f4f1 !important; --rule: #c5c8ca !important;
+  --selection: #cfe4ee !important;
+  --tok-keyword: #83375d !important; --tok-string: #226342 !important; --tok-comment: #58616b !important;
+  --tok-number: #94450d !important; --tok-name: #155b87 !important;
+  background: #fff !important; color: #111 !important;
+}
+#export-preview #body table {
+  display: table !important; width: 100% !important; max-width: 100% !important;
+  table-layout: auto !important; overflow: visible !important;
+}
+#export-preview #body th, #export-preview #body td { overflow-wrap: anywhere !important; word-break: break-word !important; }
+#export-preview #body pre, #export-preview #body pre code {
+  white-space: pre-wrap !important; text-wrap: wrap !important;
+  overflow-wrap: anywhere !important; word-break: break-word !important;
+}
+#export-preview #body pre { overflow: visible !important; }
+#export-preview #body > [hidden] { display: none !important; }
+
+html.export-paging, html.export-paging body {
+  width: auto !important; height: auto !important; overflow: visible !important;
+}
+html.export-paging #export-shell { display: block; width: auto; height: auto; }
+html.export-paging #export-toolbar, html.export-paging #export-warnings, html.export-paging #export-status { display: none !important; }
+html.export-paging #export-preview {
+  position: absolute; left: 0; top: 0; flex: none; overflow: hidden; margin: 0;
+  background: var(--paper);
+}
+html.export-paging #export-preview #reading { display: block; }
+html.export-paging #export-preview #body { will-change: transform; }
+html.export-paging #body > .export-page-start { margin-top: 0 !important; }

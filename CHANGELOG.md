@@ -4,6 +4,15 @@ All notable changes to **TabbyMark** are documented in this file.
 
 The format follows Semantic Versioning, and release headings use `## X.Y.Z (build N)` to match automated checks in `Tools/version.mjs`.
 
+## 0.1.1 (build 2)
+
+First public GitHub Release of **TabbyMark** with prebuilt macOS (`arm64`) archive, bilingual documentation, and showcase media.
+
+### Highlights
+- **Prebuilt GitHub Release**: First packaged release archive (`TabbyMark-0.1.1-build2-arm64.zip`) with `.sha256` checksum, `manifest.json`, and signed annotated tag verification (`Tools/publish-release.sh`).
+- **Bilingual README & Showcase Media**: Redesigned English homepage (`README.md`) and full Simplified Chinese mirror (`README.zh-CN.md`) structured as a two-part showcase and user guide, accompanied by Retina `@2x` screenshots and animated workflow GIFs under `Assets/showcase/` (excluded from the `.app` bundle).
+- **Release Tooling & Docs**: Added `Tools/publish-release.sh` with `--dry-run`, `manifest.json` integrity checks, and automatic bilingual release-note generation. Also clarified `forest.json` release archive placement and `version:verify` usage.
+
 ## 0.1.0 (build 1)
 
 Initial open-source release of **TabbyMark** (`io.github.alucpro.tabbymark`).

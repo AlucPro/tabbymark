@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/AlucPro/tabbymark/releases/latest"><img src="https://img.shields.io/github/v/release/AlucPro/tabbymark?label=release&color=3b5849" alt="Latest release" /></a>
   <a href="#system-requirements"><img src="https://img.shields.io/badge/macOS-14.0%2B-1f2421" alt="macOS 14.0+" /></a>
-  <a href="#why-native-matters"><img src="https://img.shields.io/badge/Core-~1.5%20MB%20%2F%20App-~11.6%20MB-526758" alt="Core ~1.5 MB / App ~11.6 MB" /></a>
+  <a href="#why-native-matters"><img src="https://img.shields.io/badge/Core-~1.5%20MB%20%2F%20App%20~11.6%20MB-526758" alt="Core ~1.5 MB / App ~11.6 MB" /></a>
   <a href="#why-native-matters"><img src="https://img.shields.io/badge/Cold%20Start-~516%20ms-6c7a6e" alt="Cold Start ~516 ms" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b5849" alt="MIT License" /></a>
 </p>

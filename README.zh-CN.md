@@ -35,7 +35,7 @@
 </p>
 
 <p align="center">
-  <img src="./Assets/showcase/hero-workflow.gif" alt="TabbyMark 工作流演示：在原生 macOS 窗口中于写作、源码与阅读模式间流畅切换" width="880" />
+  <img src="./Assets/showcase/hero-workflow.webp" alt="TabbyMark 工作流演示：在原生 macOS 窗口中于写作、源码与阅读模式间流畅切换" width="880" />
 </p>
 
 <p align="center">
@@ -55,7 +55,7 @@
 在 **写作**（`⌘1`）、**源码**（`⌘2`）与 **阅读**（`⌘3`）三种模式间自由切换，不改写原始 Markdown，也不丢失各自标签页的独立撤销栈。正文采用温润耐读的 **霞鹜文楷 Light（LXGW WenKai Light）**，代码使用清晰的 **JetBrains Mono**，并内置可选的 **The Monospace Web** 网格排版主题（支持跟随系统 / 浅色 / 深色外观、自动目录与代码高亮）。在实时主题调节面板中，你可以随时微调字号、字重、行距、纸色与纸纹，并支持写作 / 阅读配置同步或独立保存，以及一键取消回滚与恢复默认。
 
 <p align="center">
-  <img src="./Assets/showcase/theme-studio.gif" alt="TabbyMark 实时主题调节面板与「林间」自定义主题演示" width="860" />
+  <img src="./Assets/showcase/theme-studio.webp" alt="TabbyMark 实时主题调节面板与「林间」自定义主题演示" width="860" />
 </p>
 
 ### 本地文件夹、多标签与文内插图
@@ -63,7 +63,7 @@
 把文字留在你自己的目录里。懒加载侧边栏可快速展开深层目录，多标签栏会在遇到重名文件时自动补齐最短区分路径并在窄窗口下收纳进溢出菜单，`⌘K` 快速打开则能瞬间直达目标文稿。支持粘贴、拖放或通过 `⇧⌘I` 插入本地图片，自动保存至同级 `assets/` 目录并通过受限自定义协议在沙盒边界内渲染。
 
 <p align="center">
-  <img src="./Assets/showcase/workspace-illustrated.png" alt="TabbyMark 本地文件夹目录树、多标签栏与沙盒文内图片演示" width="860" />
+  <img src="./Assets/showcase/workspace-illustrated.webp" alt="TabbyMark 本地文件夹目录树、多标签栏与沙盒文内图片演示" width="860" />
 </p>
 
 ### 稳定可控的 PDF 与长图导出
@@ -71,7 +71,7 @@
 需要对外分享或归档时，可直接导出 **A4 分页 PDF**（支持纵向与横向，保留可搜索的中文文本层）以及 **1240px 固定宽度分页 JPG** 长图。导出窗口基于冻结的文稿与图片边界快照独立渲染，即使你在主窗口切换或关闭标签页，也不会中断正在进行的导出任务。
 
 <p align="center">
-  <img src="./Assets/showcase/export-gallery.png" alt="TabbyMark 导出预览：A4 PDF 与 1240px 分页 JPG 长图" width="860" />
+  <img src="./Assets/showcase/export-gallery.webp" alt="TabbyMark 导出预览：A4 PDF 与 1240px 分页 JPG 长图" width="860" />
 </p>
 
 ### 为什么原生很重要

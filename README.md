@@ -35,7 +35,7 @@
 </p>
 
 <p align="center">
-  <img src="./Assets/showcase/hero-workflow.gif" alt="TabbyMark hero workflow: switching smoothly between Write, Source, and Read modes in a native macOS window" width="880" />
+  <img src="./Assets/showcase/hero-workflow.webp" alt="TabbyMark hero workflow: switching smoothly between Write, Source, and Read modes in a native macOS window" width="880" />
 </p>
 
 <p align="center">
@@ -55,7 +55,7 @@ Most modern Markdown editors either bundle an entire browser runtime or lock you
 Switch seamlessly between **Write** (`⌘1`), **Source** (`⌘2`), and **Read** (`⌘3`) without rewriting your Markdown or losing per-tab undo history. **LXGW WenKai Light** brings warmth to Chinese paragraphs, **JetBrains Mono** keeps code sharp, and **The Monospace Web** offers an editorial grid layout with system/light/dark appearance, a table of contents, and syntax highlighting. Tune scale, weight, leading, paper tint, and subtle paper grain live—with separate or synced Write/Read profiles and one-click rollback.
 
 <p align="center">
-  <img src="./Assets/showcase/theme-studio.gif" alt="TabbyMark live theme customization panel and Forest theme" width="860" />
+  <img src="./Assets/showcase/theme-studio.webp" alt="TabbyMark live theme customization panel and Forest theme" width="860" />
 </p>
 
 ### Local Folders, Multi-Tab Workflow, and Inline Art
@@ -63,7 +63,7 @@ Switch seamlessly between **Write** (`⌘1`), **Source** (`⌘2`), and **Read** 
 Keep your writing as plain files inside regular macOS directories. The lazy-loaded sidebar handles deep folders quickly, tabs disambiguate duplicate filenames and tuck cleanly into an overflow menu on narrower windows, and `⌘K` Quick Open jumps straight to the right note. Paste, drag, or insert local images (`⇧⌘I`) into a sibling `assets/` folder—served safely inside a workspace-scoped custom scheme.
 
 <p align="center">
-  <img src="./Assets/showcase/workspace-illustrated.png" alt="TabbyMark local folder tree, multi-tab bar, and sandboxed inline images" width="860" />
+  <img src="./Assets/showcase/workspace-illustrated.webp" alt="TabbyMark local folder tree, multi-tab bar, and sandboxed inline images" width="860" />
 </p>
 
 ### Predictable Print and Long-Image Export
@@ -71,7 +71,7 @@ Keep your writing as plain files inside regular macOS directories. The lazy-load
 When a draft is ready to share, export directly to **A4 paginated PDF** (portrait or landscape, with a searchable CJK text layer) or **1240px fixed-width paginated JPG** long images. Every export runs against a frozen snapshot of the document and its image boundary, so switching or closing tabs in the main window never interrupts an active render.
 
 <p align="center">
-  <img src="./Assets/showcase/export-gallery.png" alt="TabbyMark export preview showing A4 PDF and 1240px paginated JPG outputs" width="860" />
+  <img src="./Assets/showcase/export-gallery.webp" alt="TabbyMark export preview showing A4 PDF and 1240px paginated JPG outputs" width="860" />
 </p>
 
 ### Why Native Matters

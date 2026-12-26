@@ -1,186 +1,205 @@
-# TabbyMark
+<p align="center">
+  <img src="./Assets/icon/icon-1024.png" alt="TabbyMark icon" width="96" />
+</p>
 
-A lightweight, native macOS Markdown editor built with **Swift (AppKit + WKWebView)**, **CodeMirror 6**, and **markdown-it**.
+<h1 align="center">TabbyMark</h1>
 
-No Electron runtime, no cloud sync, no bloated workspace database—just local Markdown folders, crisp CJK & Latin typography, fast multi-tab editing, and predictable PDF / long-image export.
+<p align="center">
+  <em>Write Markdown like ink on warm paper. A lightweight native macOS editor—no Electron, no cloud lock-in, no distractions.</em>
+</p>
 
-> **Why the name?** *TabbyMark* pairs the pixel tabby-cat mascot with a multi-tab Markdown editor.
->
-> **中文简介**：TabbyMark 是一款基于原生 Swift（AppKit + WKWebView）与 CodeMirror 6 构建的轻量级 macOS Markdown 编辑器。无需 Electron，专注本地文件夹管理、多标签编辑、优雅中英文排版（霞鹜文楷 + JetBrains Mono / Monospace Web）以及 A4 PDF / 1240px 分页长图 JPG 导出。
+<p align="center">
+  <a href="https://github.com/AlucPro/tabbymark/releases/latest"><img src="https://img.shields.io/github/v/release/AlucPro/tabbymark?label=release&color=3b5849" alt="Latest release" /></a>
+  <a href="#system-requirements"><img src="https://img.shields.io/badge/macOS-14.0%2B-1f2421" alt="macOS 14.0+" /></a>
+  <a href="#why-native-matters"><img src="https://img.shields.io/badge/Core-~1.5%20MB%20%2F%20App-~11.6%20MB-526758" alt="Core ~1.5 MB / App ~11.6 MB" /></a>
+  <a href="#why-native-matters"><img src="https://img.shields.io/badge/Cold%20Start-~516%20ms-6c7a6e" alt="Cold Start ~516 ms" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b5849" alt="MIT License" /></a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Platform: macOS 14.0+](https://img.shields.io/badge/macOS-14.0%2B-black.svg)](#system-requirements)
+<p align="center">
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+</p>
 
-<!-- Screenshots (replace with final captures after release) -->
-| Writing Mode | Reading Mode (Monospace) | Export Preview (PDF / JPG) |
-| :---: | :---: | :---: |
-| *Screenshot placeholder: Write mode with sidebar & tabs* | *Screenshot placeholder: Read mode typography preview* | *Screenshot placeholder: A4 PDF & 1240px JPG export* |
-
----
-
-## Features
-
-- **Native & Lightweight**: Built directly on AppKit and `WKWebView` with zero third-party Swift dependencies. Typical release app bundle is ~11.6 MB (~10.04 MB is the bundled `LXGW WenKai Light` font; native binary + web core is ~1.52 MB).
-- **Three Focused Modes**: Switch smoothly between **Write** (`⌘1`), **Source** (`⌘2`), and **Read** (`⌘3`) without mutating your Markdown or losing each tab's independent undo history.
-- **Refined CJK & Latin Typography**:
-  - Pairs **LXGW WenKai Light** for Chinese reading comfort with **JetBrains Mono** for code and an optional **The Monospace Web** layout (configurable light/dark/system appearance, table of contents, and syntax highlighting).
-  - Live-preview theme customization panel (font sizes, leading, weights, paper colors, and subtle paper grain) with one-click cancel/rollback and reset.
-- **Local Folder Workflow & Safe File Handling**:
-  - Lazy-loaded folder tree with in-app create, rename, and move-to-trash actions (with conflict protection and unsaved-copy safeguards).
-  - Symlink-aware security: in-workspace leaf `.md` symlinks are editable; external `.md` symlinks open in read-only preview; directory symlinks, broken links, and cycles are safely ignored.
-  - Protects POSIX read-only files (`0444`) from accidental overwrite and atomically preserves existing file permissions (such as `0600`) on save.
-  - Detects external disk modifications before saving or auto-saving so drafts are never silently overwritten.
-- **Multi-Tab Sessions & Auto-Save**:
-  - Multi-tab bar with filename disambiguation and narrow-window overflow menu.
-  - Configurable auto-save modes: **Off (manual)**, **On tab switch / window blur**, or **2 seconds after typing stops (default)**—IME-composition-safe so unfinished pinyin is never flushed to disk.
-  - Lightweight session persistence restores your last opened folder and last active document on relaunch (full multi-tab restoration is not currently persisted).
-- **Fast `⌘K` Quick Open**:
-  - Incremental directory scan with filename-first ranking and recent-file priority.
-  - Zero-bloat **Unicode NFC** literal/subsequence and path-fragment matching (does **not** include a Chinese pinyin dictionary).
-- **Local Images**:
-  - Paste, drag-and-drop, or insert local images (`⇧⌘I`); files are automatically saved to a sibling `assets/` directory with sanitized filenames and valid relative Markdown links.
-  - Images are served through a sandboxed custom scheme restricted to the active document's workspace boundary—no broad file access granted to `WKWebView`.
-- **Export to PDF & Long-Image JPG**:
-  - Exports **A4 paginated PDF** (portrait or landscape, with searchable CJK text layer) and **1240px fixed-width paginated JPG** images.
-  - Export uses a frozen document & image boundary snapshot so closing or switching tabs in the main window never breaks an in-progress export.
-  - *Note: HTML file export is not currently supported.*
-- **Security by Default**: `markdown-it` runs with `html: false`, strict CSP (`default-src 'none'`), and strict schema validation for custom JSON themes.
+<p align="center">
+  <a href="#installation">Download</a> ·
+  <a href="#why-tabbymark">Highlights</a> ·
+  <a href="#user-guide">User Guide</a>
+</p>
 
 ---
 
-## Performance Snapshot
+<p align="center">
+  <a href="https://github.com/AlucPro/tabbymark/releases/latest"><strong>⬇ Download TabbyMark for macOS (Apple Silicon)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#building-from-source">Build from Source (Apple Silicon &amp; Intel)</a>
+</p>
 
-Measured on Apple M1 Pro (16 GB RAM, `-O -whole-module-optimization` build, isolated `HOME`):
+<p align="center">
+  <img src="./Assets/showcase/hero-workflow.gif" alt="TabbyMark hero workflow: switching smoothly between Write, Source, and Read modes in a native macOS window" width="880" />
+</p>
+
+<p align="center">
+  <em>If TabbyMark makes your daily writing calmer and faster, consider leaving a ⭐ Star on GitHub—it helps more writers discover a lightweight native alternative.</em>
+</p>
+
+---
+
+## Why TabbyMark
+
+Most modern Markdown editors either bundle an entire browser runtime or lock your notes behind a proprietary database. TabbyMark takes a quieter path: plain `.md` files in ordinary folders, a native Swift (`AppKit` + `WKWebView`) shell with zero third-party Swift dependencies, and typography tuned for both Chinese and Latin prose.
+
+> **Why the name?** *TabbyMark* pairs the pixel tabby-cat mascot with a focused multi-tab Markdown editor.
+
+### Paper, Ink, and Typography
+
+Switch seamlessly between **Write** (`⌘1`), **Source** (`⌘2`), and **Read** (`⌘3`) without rewriting your Markdown or losing per-tab undo history. **LXGW WenKai Light** brings warmth to Chinese paragraphs, **JetBrains Mono** keeps code sharp, and **The Monospace Web** offers an editorial grid layout with system/light/dark appearance, a table of contents, and syntax highlighting. Tune scale, weight, leading, paper tint, and subtle paper grain live—with separate or synced Write/Read profiles and one-click rollback.
+
+<p align="center">
+  <img src="./Assets/showcase/theme-studio.gif" alt="TabbyMark live theme customization panel and Forest theme" width="860" />
+</p>
+
+### Local Folders, Multi-Tab Workflow, and Inline Art
+
+Keep your writing as plain files inside regular macOS directories. The lazy-loaded sidebar handles deep folders quickly, tabs disambiguate duplicate filenames and tuck cleanly into an overflow menu on narrower windows, and `⌘K` Quick Open jumps straight to the right note. Paste, drag, or insert local images (`⇧⌘I`) into a sibling `assets/` folder—served safely inside a workspace-scoped custom scheme.
+
+<p align="center">
+  <img src="./Assets/showcase/workspace-illustrated.png" alt="TabbyMark local folder tree, multi-tab bar, and sandboxed inline images" width="860" />
+</p>
+
+### Predictable Print and Long-Image Export
+
+When a draft is ready to share, export directly to **A4 paginated PDF** (portrait or landscape, with a searchable CJK text layer) or **1240px fixed-width paginated JPG** long images. Every export runs against a frozen snapshot of the document and its image boundary, so switching or closing tabs in the main window never interrupts an active render.
+
+<p align="center">
+  <img src="./Assets/showcase/export-gallery.png" alt="TabbyMark export preview showing A4 PDF and 1240px paginated JPG outputs" width="860" />
+</p>
+
+### Why Native Matters
+
+Measured on Apple M1 Pro (16 GB RAM, `-O -whole-module-optimization` release build, isolated `HOME`):
 
 | Metric | Measurement |
 | --- | --- |
-| Cold start to interactive editor | ~516 ms (median) |
-| App bundle / release ZIP size | ~11.6 MB / ~10.6 MB (~86.5% is `wenkai.woff2`) |
-| 100-doc / 10-level folder traversal | ~8.7 ms (root listing ~2.7 ms) |
-| 20 KB tab switch | ~8 ms (`0` `#tree` / `#tabs` DOM rebuilds) |
-| 20 KB Write → Read switch | ~26 ms (first), ~1 ms (cached repeat) |
-| 5 MB large document | ~476 ms open in Write mode (< 1 ms typing latency); ~56–59 ms chunked lightweight Read mode |
+| Cold start to interactive editor | **~516 ms** (median) |
+| App bundle / release ZIP size | **~11.6 MB** / **~10.6 MB** (~10.04 MB, or ~86.5%, is bundled `wenkai.woff2`) |
+| Core app size (excluding `wenkai.woff2`) | **~1.52 MB** (native Swift binary + web core) |
+| 100-doc / 10-level folder traversal | **~8.7 ms** (root listing ~2.7 ms) |
+| 20 KB tab switch | **~8 ms** (`0` `#tree` / `#tabs` DOM rebuilds) |
+| 20 KB Write → Read switch | **~26 ms** (first), **~1 ms** (cached repeat) |
+| 5 MB large document | **~476 ms** open in Write mode (`< 1 ms` typing latency); **56–59 ms** chunked lightweight Read mode |
 
 ---
 
-## System Requirements
+## User Guide
 
-- **Runtime**: macOS **14.0 (Sonoma)** or later (Apple Silicon & Intel architectures supported via native compilation)
+### System Requirements
+
+- **Runtime**: **macOS 14.0 (Sonoma)** or later.
+  - Pre-built GitHub Release ZIPs target **Apple Silicon (`arm64`)**.
+  - **Intel (`x86_64`)** Macs are fully supported by [building natively from source](#building-from-source) (takes about a minute).
 - **Building from source**:
-  - Xcode Command Line Tools (`xcode-select --install` — provides `swiftc`, `codesign`, `iconutil`, `plutil`)
+  - Xcode Command Line Tools (`xcode-select --install` — provides `swiftc`, `codesign`, `iconutil`, and `plutil`)
   - **Node.js `>= 20.19.0`**
-  - **pnpm `10.7.1`** (or enable via Corepack: `corepack enable`)
+  - **pnpm `10.7.1`** (activate via Corepack: `corepack enable`)
 
 ---
 
-## Building from Source
-
-```bash
-git clone https://github.com/AlucPro/tabbymark.git
-cd tabbymark
-pnpm install --frozen-lockfile
-./build.sh
-```
-
-The built application bundle is written to `dist/TabbyMark.app`.
-
-### Font Fetching & Offline Build
-
-To keep the repository lightweight, the 28 MB `LXGWWenKai-Light.ttf` source font is **not** committed to Git.
-
-During build, `Tools/fetch-fonts.mjs` automatically:
-1. Downloads `LXGWWenKai-Light.ttf` from the official `lxgw/LxgwWenKai` `v1.522` GitHub Release.
-2. Verifies its SHA-256 checksum (`526ec70cbb0118e871d481f8179e03ff045f0e4d72d080dcca87950c4ab27cca`).
-3. Caches the raw TTF in `.local/cache/` and the converted WOFF2 in `.local/` for fast subsequent builds.
-
-For offline environments or CI mirrors, point `WENKAI_TTF_PATH` to a local copy of `LXGWWenKai-Light.ttf`:
-
-```bash
-WENKAI_TTF_PATH=/path/to/LXGWWenKai-Light.ttf ./build.sh
-```
-
-### Tests & Packaging
-
-```bash
-# Run the full test suite (Node unit tests, layout checks, Swift & WebKit integration tests, isolated install test)
-HOME="$(mktemp -d)" ./test.sh
-
-# Create a distributable ZIP archive with SHA-256 checksum and manifest
-./Tools/package.sh
-```
-
----
-
-## Installation
+### Installation
 
 TabbyMark installs into your **user Applications folder**: **`~/Applications/TabbyMark.app`** (not `/Applications/TabbyMark.app`). Your settings and custom themes under `~/.config/tabbymark` are preserved across upgrades.
 
-### From a Local Build
+#### Option 1: From a GitHub Release Archive (Gatekeeper Notice)
+
+Open-source releases are currently **ad-hoc signed** and **not notarized** with an Apple Developer ID certificate. When you download a ZIP through a browser, macOS attaches the `com.apple.quarantine` attribute, so Gatekeeper will block `install.command` or `TabbyMark.app` until you clear it.
+
+Download the latest archive from **[GitHub Releases](https://github.com/AlucPro/tabbymark/releases/latest)**, verify its `.sha256` checksum if desired, unzip it, and run:
 
 ```bash
-./install.command
-```
-
-### From a Release Archive (Gatekeeper Notice)
-
-Open-source builds are currently **ad-hoc signed** and **not notarized** with an Apple Developer ID certificate. If you download a release archive via a browser, macOS attaches the `com.apple.quarantine` attribute and Gatekeeper will block launching `install.command` or `TabbyMark.app`.
-
-After verifying the archive's `.sha256` checksum, clear the quarantine attribute before installing/opening:
-
-```bash
-# 1. Unzip the downloaded archive, then remove the quarantine attribute on the extracted folder
+# 1. Remove the quarantine attribute from the extracted TabbyMark folder
 xattr -dr com.apple.quarantine /path/to/extracted/TabbyMark
 
 # 2. Run the installer (installs to ~/Applications/TabbyMark.app)
 /path/to/extracted/TabbyMark/install.command
 
-# 3. If macOS still flags the installed app, clear quarantine on the target bundle as well
+# 3. If macOS still flags the installed app, clear quarantine on the target bundle
 xattr -dr com.apple.quarantine ~/Applications/TabbyMark.app
 ```
 
-Alternatively, right-click/attempt to open the app once and approve it under **System Settings → Privacy & Security → Open Anyway**.
+> **Alternative**: Double-click `TabbyMark.app` once, dismiss the prompt, then approve it under **System Settings → Privacy & Security → Open Anyway**.
 
----
+#### Option 2: From a Local Build
 
-## Keyboard Shortcuts
+After running `./build.sh` (see [Building from Source](#building-from-source)):
 
-| Shortcut | Action |
-| --- | --- |
-| `⌘N` | New document |
-| `⌘K` | Quick Open |
-| `⌘O` | Open document |
-| `⇧⌘O` | Open folder |
-| `⌘S` / `⇧⌘S` | Save / Save As |
-| `⌘W` | Close current tab (or close Export window when focused) |
-| `⌘1` / `⌘2` / `⌘3` | Switch to Write / Source / Read mode |
-| `⌘\` | Toggle sidebar |
-| `⌘R` | Refresh folder tree |
-| `⌘F` | Find and replace |
-| `⌘B` / `⌘I` | Bold / Italic |
-| `⇧⌘I` | Insert local image |
-| `⌘Z` / `⇧⌘Z` | Undo / Redo |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / Previous tab |
-| `⌘M` | Minimize window |
-
-*Tip: You can also export the active document via **File → Export Current Document…**.*
-
----
-
-## Custom Themes
-
-TabbyMark stores configuration and custom themes in:
-
-```text
-~/.config/tabbymark/
-└── themes/
+```bash
+./install.command
 ```
 
-Drop any valid `.json` theme file (up to 64 KiB) into `~/.config/tabbymark/themes/` and run **View → Reload Themes** (or use **View → Import Theme…**). Example schema:
+#### Upgrading
+
+Repeat the installation steps with the newer release archive or build. Existing files inside `~/.config/tabbymark` (preferences and custom JSON themes) remain intact.
+
+---
+
+### Core Writing Workflow
+
+- **Three focused modes**: Switch freely between **Write** (`⌘1`, live inline syntax styling), **Source** (`⌘2`, plain Markdown with CodeMirror 6), and **Read** (`⌘3`, cached reading layout). Switching modes never rewrites your Markdown file, and every tab maintains its own independent undo/redo history. Documents larger than 256 KB automatically use chunked lightweight rendering in Read mode to stay responsive.
+- **Multi-tab bar**: Open multiple documents at once. Duplicate filenames automatically show the shortest disambiguating parent path suffix (for example, `README.md · docs` vs. `README.md · notes`), and narrow windows collect extra tabs into an overflow popover.
+- **Fast `⌘K` Quick Open**: Uses an incremental workspace scan with filename-first ranking and recent-file priority. Matching uses zero-bloat **Unicode NFC** literal, subsequence, and path-fragment matching (*note: TabbyMark does **not** bundle a Chinese pinyin dictionary*).
+- **Auto-save modes** (under **File → Auto Save**):
+  - **Off (manual save)**
+  - **On tab switch / window blur**
+  - **2 seconds after typing stops (default)**
+  - Timed auto-saves are **IME-composition-safe**, so unfinished pinyin or candidate text is never flushed to disk mid-composition.
+- **Session persistence**: On relaunch, TabbyMark restores your **last opened folder** and **last active document**. Full multi-tab session restoration is not currently persisted.
+- **Safe local folder & file handling**:
+  - Lazy-loaded folder tree with in-app **create**, **rename**, and **move to Trash** actions, including conflict checks and unsaved-copy safeguards.
+  - **Symlink boundaries**: in-workspace leaf `.md` symlinks are editable; external `.md` symlinks open in read-only preview with a notice banner; directory symlinks, broken links, and cycles are safely ignored.
+  - **POSIX permissions & conflicts**: protects read-only files (`0444`) from accidental overwrite, atomically preserves existing file modes (such as `0600`) when saving, and detects external disk changes before saving or auto-saving so drafts are never silently overwritten.
+- **Built-in sample document**: Open **Help → Open Sample Document** (or click the sample button in the status bar) anytime to explore typography and themes without modifying your own files.
+
+---
+
+### Local Images and Export
+
+#### Local Images
+
+- Paste an image from the clipboard, drag and drop an image file into the editor, or press **`⇧⌘I`** (**Edit → Insert Image…**).
+- TabbyMark saves the image into a sibling **`assets/`** directory with a sanitized filename and inserts a valid relative Markdown link.
+- Inside the editor and export windows, images load exclusively through a sandboxed custom scheme (`tabbymark-image:`) restricted to the active document's workspace boundary. `WKWebView` is never granted broad local file access.
+
+#### Exporting to PDF and Long-Image JPG
+
+Open **File → Export Current Document…** to launch the dedicated export preview window:
+
+- **Formats**:
+  - **A4 paginated PDF** (portrait or landscape, with a searchable CJK text layer)
+  - **1240px fixed-width paginated JPG** long images
+- **Options**: Choose plain black-on-white or the active reading theme, plus paper texture preferences.
+- **Snapshot isolation**: Exports render from a frozen document and image-boundary snapshot, so switching or closing tabs in the main window will not break an in-progress export. TabbyMark also prevents accidental quit while an export is running.
+- **Shortcut**: Pressing `⌘W` while the Export window is focused closes the Export window instead of the active editor tab.
+- *Note: HTML file export is not currently supported.*
+
+---
+
+### Custom Themes
+
+TabbyMark includes four built-in themes—**Classic Kai (经典楷体)**, **The Monospace Web**, **Paper (纸页)**, and **Night (夜读)**—plus live adjustments under **View → Adjust Current Theme…** (font scale `80%–150%`, weight, leading `1.2–2.5`, paper palette, paper grain/lines/grid texture, CJK font selector, synced or independent Write/Read profiles, cancel/rollback, and one-click reset).
+
+Custom JSON themes live in:
+
+```text
+~/.config/tabbymark/themes/
+```
+
+Drop any valid `.json` file (up to **64 KiB**) into that directory and choose **View → Reload Themes**, or import one directly via **View → Import Theme…** (**View → Open Themes Folder** opens the folder in Finder).
+
+A complete `forest.json` example (included at `TabbyMark/forest.json` in release archives and `Themes/forest.json` in the repository):
 
 ```json
 {
   "version": 1,
-  "name": "Forest",
+  "name": "林间",
   "tokens": {
     "paper": "#f4f7f1",
     "ink": "#203529",
@@ -189,7 +208,7 @@ Drop any valid `.json` theme file (up to 64 KiB) into `~/.config/tabbymark/theme
     "code": "#e3ede6",
     "rule": "#adbfaf",
     "latin": "Georgia",
-    "han": "\"Kaiti SC\", \"Songti SC\", serif",
+    "han": "\"App WenKai\", \"Kaiti SC\", serif",
     "enSize": "18px",
     "zhSize": "19px",
     "zhTitle": "32px",
@@ -199,13 +218,120 @@ Drop any valid `.json` theme file (up to 64 KiB) into `~/.config/tabbymark/theme
 }
 ```
 
-Theme tokens are strictly validated (hex colors, safe font-family allowlist, bounded sizes and line heights) to prevent CSS injection and external resource requests.
+#### Strict Schema Validation
+
+Custom themes may only supply safe data—never arbitrary CSS:
+
+- Required top-level fields: `version` (`1`), non-empty `name`, and string-valued `tokens`.
+- Color tokens (`paper`, `ink`, `secondary`, `accent`, `code`, `rule`, `tokKeyword`, `tokString`, `tokComment`, `tokNumber`, `tokName`) must be 3- or 6-digit hex colors.
+- Numeric bounds are strictly enforced: `leading` (`1.2–2.5`), `measure` (`480px–1100px`), `enSize` / `zhSize` (`12px–26px`), `enTitle` / `zhTitle` (`16px–48px`), `enSection` / `zhSection` (`14px–40px`), `enSubsection` / `zhSubsection` (`12px–36px`).
+- Font families (`latin`, `han`) are verified against a strict character allowlist and `CSS.supports('font-family', value)`.
 
 ---
 
-## Acknowledgements & Third-Party Licenses
+### Keyboard Shortcuts
 
-TabbyMark builds on the work of these open-source projects:
+#### File and Tabs
+
+| Shortcut | Action |
+| --- | --- |
+| `⌘N` | New document |
+| `⌘K` | Quick Open |
+| `⌘O` | Open document |
+| `⇧⌘O` | Open folder |
+| `⌘S` | Save |
+| `⇧⌘S` | Save As… |
+| `⌘W` | Close current tab (or close Export window when focused) |
+| `Ctrl+Tab` | Next tab |
+| `Ctrl+Shift+Tab` | Previous tab |
+
+#### Editing and Formatting
+
+| Shortcut | Action |
+| --- | --- |
+| `⌘Z` / `⇧⌘Z` | Undo / Redo (per-tab independent history) |
+| `⌘X` / `⌘C` / `⌘V` | Cut / Copy / Paste |
+| `⌘A` | Select All |
+| `⌘F` | Find and Replace |
+| `⌘B` / `⌘I` | Bold / Italic |
+| `⇧⌘I` | Insert local image… |
+
+#### View and Window
+
+| Shortcut | Action |
+| --- | --- |
+| `⌘1` | Write mode |
+| `⌘2` | Source mode |
+| `⌘3` | Read mode |
+| `⌘\` | Show or hide sidebar |
+| `⌘R` | Refresh folder tree |
+| `⌘M` | Minimize window |
+| `⌘H` | Hide TabbyMark |
+| `⌘Q` | Quit TabbyMark |
+
+*Tip: Export the active document from **File → Export Current Document…**.*
+
+---
+
+### Building from Source
+
+```bash
+git clone https://github.com/AlucPro/tabbymark.git
+cd tabbymark
+pnpm install --frozen-lockfile
+./build.sh
+```
+
+The signed application bundle is written to `dist/TabbyMark.app` (native to your Mac's architecture—both **Apple Silicon** and **Intel** are supported).
+
+#### Font Fetching and Offline Builds
+
+To keep the Git repository small, the 28 MB `LXGWWenKai-Light.ttf` source font is **not** committed. During build, `Tools/fetch-fonts.mjs` automatically:
+
+1. Downloads `LXGWWenKai-Light.ttf` from the official `lxgw/LxgwWenKai` **`v1.522`** GitHub Release.
+2. Verifies its SHA-256 checksum (`526ec70cbb0118e871d481f8179e03ff045f0e4d72d080dcca87950c4ab27cca`).
+3. Caches the TTF in `.local/cache/` and the converted WOFF2 in `.local/` for fast subsequent builds.
+
+For offline environments or local mirrors, point `WENKAI_TTF_PATH` to a verified local copy:
+
+```bash
+WENKAI_TTF_PATH=/path/to/LXGWWenKai-Light.ttf ./build.sh
+```
+
+#### Tests, Packaging, and Release Verification
+
+```bash
+# Run the full test suite (Node unit tests, layout checks, Swift & WebKit integration tests, isolated install test)
+HOME="$(mktemp -d)" ./test.sh
+
+# Create a preview ZIP archive with SHA-256 checksum and manifest
+./Tools/package.sh
+
+# Verify a tagged release archive against its manifest, checksum, and Git tag
+pnpm version:verify <version>
+```
+
+> Always pass an isolated `HOME` when running `./test.sh` so your personal `~/.config/tabbymark` directory and `~/Applications/TabbyMark.app` stay untouched.
+
+---
+
+### Security and Privacy
+
+- **Zero telemetry, zero cloud sync**: TabbyMark makes no runtime network requests and stores no notes outside the folders you open.
+- **Safe Markdown rendering**: `markdown-it` runs with `html: false`, stripping raw HTML injection by default.
+- **Strict Content Security Policy**:
+  - Editor window: `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src tabbymark-image:; font-src 'self'; base-uri 'none'; form-action 'none'`
+  - Export window: adds `frame-src 'none'; object-src 'none'; connect-src 'none'`.
+- **Sandboxed local images**: Custom `tabbymark-image:` scheme enforces workspace-boundary checks instead of granting `WKWebView` filesystem access.
+- **File safety**: Symlink isolation, POSIX read-only (`0444`) overwrite protection, atomic writes preserving existing permissions (such as `0600`), and external disk-conflict detection.
+- **Safe config persistence**: `~/.config/tabbymark/config.json` is written atomically with mode `0600`. Unparseable configs are backed up rather than silently wiped, and configs from newer schema versions are never overwritten.
+- **Validated custom themes**: JSON themes are capped at 64 KiB and validated against strict color, font, and numeric bounds.
+
+---
+
+### Acknowledgements and Third-Party Licenses
+
+TabbyMark builds on these open-source projects:
 
 - **[CodeMirror 6](https://codemirror.net/)** & **[Lezer](https://lezer.codemirror.net/)** — MIT License
 - **[markdown-it](https://github.com/markdown-it/markdown-it)** (and bundled dependencies including `entities` [BSD-2-Clause], `linkify-it`, `mdurl`, `punycode.js`, `uc.micro`, `crelt`, `style-mod`, `w3c-keyname`, `@marijn/find-cluster-break`) — MIT / BSD-2-Clause
@@ -221,7 +347,7 @@ TabbyMark.app/Contents/Resources/Web/Notices.txt
 
 ---
 
-## License
+### License
 
 Source code is licensed under the **[MIT License](./LICENSE)** — Copyright (c) 2026 AlucPro.
 

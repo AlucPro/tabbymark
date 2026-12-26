@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./Assets/icon/icon-1024.png" alt="TabbyMark icon" width="96" />
+  <img src="./Assets/icon/icon-256.png" alt="TabbyMark icon" width="96" height="96" />
 </p>
 
 <h1 align="center">TabbyMark</h1>

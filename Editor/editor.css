@@ -178,9 +178,10 @@ code, pre, .md-code, .md-fence, .md-table {
 #writing .cm-line { padding: 0; overflow-wrap: anywhere; word-break: normal; }
 #writing:not(.source) .cm-line:lang(zh) { line-break: strict; text-wrap: pretty; }
 #writing .cm-content { caret-color: var(--accent); }
-/* Show writing focus in the toolbar instead of outlining the entire document. */
+/* Show writing focus in the toolbar instead of outlining the entire document.
+   Toggle a class in editor.js instead of :has(:focus-visible) for WebKit 18 (macOS 15). */
 #writing:not(.source) .cm-content:focus-visible { outline: none; }
-#workspace:has(#writing:not(.source) .cm-content:focus-visible) [data-mode=write] {
+#workspace.writing-focused [data-mode=write] {
   text-decoration: underline 2px var(--accent);
   text-underline-offset: 3px;
 }

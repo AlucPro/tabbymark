@@ -571,6 +571,12 @@ function setMode(next, force = false, skipTheme = false) {
   }
   scheduleMedia()
   themePanel?.refresh()
+  updateWritingFocus()
+}
+
+function updateWritingFocus() {
+  const focused = Boolean(document.querySelector('#writing:not(.source) .cm-content:focus-visible'))
+  $('#workspace')?.classList.toggle('writing-focused', focused)
 }
 
 function wrap(marker) {
@@ -999,5 +1005,9 @@ for (const bar of document.querySelectorAll('.bar')) {
     native('zoomWindow')
   })
 }
+document.addEventListener('focusin', updateWritingFocus)
+document.addEventListener('focusout', () => queueMicrotask(updateWritingFocus))
+window.addEventListener('focus', updateWritingFocus)
+window.addEventListener('blur', updateWritingFocus)
 window.tabbymark = { command, themePanel, exportPayload, alignMedia: scheduleMedia }
 command('start')

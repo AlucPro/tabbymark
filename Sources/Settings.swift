@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 typealias JSON = [String: Any]
 
@@ -20,11 +21,11 @@ final class Settings {
     }
 
     func load() throws {
-        let manager = FileManager.default
         // A failed read must never turn the next UI preference change into an overwrite.
         writable = false
-        try manager.createDirectory(at: themes, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        if manager.fileExists(atPath: file.path) {
+        try prepareDirectories()
+        try secureBrokenBackups()
+        if try secureConfigFileIfPresent() {
             let data = try Data(contentsOf: file)
             if let object = try? JSONSerialization.jsonObject(with: data) as? JSON {
                 if let version = object["version"] as? Int, version > 1 {
@@ -35,7 +36,7 @@ final class Settings {
                 values = object
             } else {
                 let backup = directory.appendingPathComponent("config.broken-\(UUID().uuidString).json")
-                try manager.copyItem(at: file, to: backup)
+                try createPrivateFile(at: backup, data: data)
                 notice = "配置无法解析，原文件已备份为 \(backup.lastPathComponent)。"
             }
         }
@@ -55,11 +56,117 @@ final class Settings {
 
     private func write() throws {
         guard writable else { return }
+        try prepareDirectories()
+        _ = try secureConfigFileIfPresent()
         var data = try JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         data.append(10)
         if (try? Data(contentsOf: file)) == data { return }
-        try data.write(to: file, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        let temporary = directory.appendingPathComponent("config.tmp-\(UUID().uuidString)")
+        try createPrivateFile(at: temporary, data: data)
+        guard rename(temporary.path, file.path) == 0 else {
+            let code = errno
+            try? FileManager.default.removeItem(at: temporary)
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+    }
+
+    private func fileInfo(_ url: URL) throws -> (mode: mode_t, owner: uid_t, links: nlink_t)? {
+        var info = stat()
+        let result = url.path.withCString { lstat($0, &info) }
+        guard result == 0 else {
+            if errno == ENOENT { return nil }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        return (info.st_mode, info.st_uid, info.st_nlink)
+    }
+
+    private func requireDirectory(_ url: URL, makePrivate: Bool) throws {
+        guard let info = try fileInfo(url), info.mode & mode_t(S_IFMT) == mode_t(S_IFDIR), info.owner == geteuid() else {
+            throw EditorError("配置目录不是当前用户拥有的普通目录：\(url.path)")
+        }
+        if makePrivate && chmod(url.path, mode_t(0o700)) != 0 {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+    }
+
+    private func prepareDirectories() throws {
+        let manager = FileManager.default
+        if try fileInfo(directory.deletingLastPathComponent().deletingLastPathComponent()) == nil {
+            try manager.createDirectory(at: directory.deletingLastPathComponent().deletingLastPathComponent(),
+                                        withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        }
+        try requireDirectory(directory.deletingLastPathComponent().deletingLastPathComponent(), makePrivate: false)
+        let configRoot = directory.deletingLastPathComponent()
+        if try fileInfo(configRoot) == nil {
+            try manager.createDirectory(at: configRoot, withIntermediateDirectories: false,
+                                        attributes: [.posixPermissions: 0o700])
+        }
+        try requireDirectory(configRoot, makePrivate: false)
+        if try fileInfo(directory) == nil {
+            try manager.createDirectory(at: directory, withIntermediateDirectories: false,
+                                        attributes: [.posixPermissions: 0o700])
+        }
+        try requireDirectory(directory, makePrivate: true)
+        if try fileInfo(themes) == nil {
+            try manager.createDirectory(at: themes, withIntermediateDirectories: false,
+                                        attributes: [.posixPermissions: 0o700])
+        }
+        try requireDirectory(themes, makePrivate: true)
+    }
+
+    private func secureConfigFileIfPresent() throws -> Bool {
+        guard let info = try fileInfo(file) else { return false }
+        guard info.mode & mode_t(S_IFMT) == mode_t(S_IFREG), info.owner == geteuid(), info.links == 1 else {
+            throw EditorError("配置文件必须是当前用户独占的普通文件；为保护原文件，本次不会读取或覆盖它。")
+        }
+        guard chmod(file.path, mode_t(0o600)) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        return true
+    }
+
+    private func secureBrokenBackups() throws {
+        let names = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        for url in names where url.lastPathComponent.hasPrefix("config.broken-") && url.pathExtension == "json" {
+            guard let info = try fileInfo(url), info.mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+                  info.owner == geteuid(), info.links == 1 else { continue }
+            guard chmod(url.path, mode_t(0o600)) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+        }
+    }
+
+    private func createPrivateFile(at url: URL, data: Data) throws {
+        let descriptor = url.path.withCString { open($0, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600)) }
+        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        var failure: Error?
+        data.withUnsafeBytes { buffer in
+            guard let base = buffer.baseAddress else { return }
+            var written = 0
+            while written < buffer.count {
+                let count = Darwin.write(descriptor, base.advanced(by: written), buffer.count - written)
+                if count < 0 {
+                    if errno == EINTR { continue }
+                    failure = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                    return
+                }
+                if count == 0 {
+                    failure = POSIXError(.EIO)
+                    return
+                }
+                written += count
+            }
+        }
+        if let failure {
+            _ = close(descriptor)
+            _ = unlink(url.path)
+            throw failure
+        }
+        guard close(descriptor) == 0 else {
+            let code = errno
+            _ = unlink(url.path)
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
     }
 
     var recent: [String] {

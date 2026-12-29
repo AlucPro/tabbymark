@@ -2,13 +2,22 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if (( $# > 1 )); then echo "用法：./Tools/package.sh [--release]" >&2; exit 2; fi
+release_home=""
+stage=""
+cleanup_package() {
+  [[ -z "$stage" ]] || rm -rf "$stage"
+  [[ -z "$release_home" ]] || rm -rf "$release_home"
+}
+trap cleanup_package EXIT
 case "${1:-}" in
   "") ./build.sh ;;
-  --release) ./test.sh --release ;;
+  --release)
+    release_home=$(mktemp -d "${TMPDIR:-/tmp}/tabbymark-release-home.XXXXXXXX")
+    HOME="$release_home" ./test.sh --release
+    ;;
   *) echo "用法：./Tools/package.sh [--release]" >&2; exit 2 ;;
 esac
 stage=$(mktemp -d "$PWD/.local/package.XXXXXXXX")
-trap 'rm -rf "$stage"' EXIT
 folder="$stage/TabbyMark"
 mkdir -p "$folder"
 ditto dist/TabbyMark.app "$folder/TabbyMark.app"

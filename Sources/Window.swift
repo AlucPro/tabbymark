@@ -100,6 +100,7 @@ final class EditorWindow: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     private let page: URL
     private let resources: URL
     private var exportWindows: [ExportWindow] = []
+    private var preparingExportID: String?
     private(set) var closed = false
     var hasBusyExport: Bool { exportWindows.contains { $0.isBusy } }
 
@@ -165,13 +166,30 @@ final class EditorWindow: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     }
 
     func beginExport() {
+        guard preparingExportID == nil else { return }
+        let requestID = UUID().uuidString
+        preparingExportID = requestID
+        let tabID = session.id
+        let sourceURL = session.documentURL(for: tabID)
+        let snapshot = session.imageSnapshot(for: tabID)
         Task { @MainActor [weak self] in
             guard let self else { return }
+            defer {
+                if self.preparingExportID == requestID { self.preparingExportID = nil }
+            }
             do {
-                let result = try await self.web.callAsyncJavaScript("return await window.tabbymark.exportPayload()",
-                    arguments: [:], in: nil, contentWorld: .page)
-                guard let payload = result as? JSON else { throw EditorError("无法准备导出内容。") }
-                let snapshot = self.session.imageSnapshot()
+                let result = try await self.web.callAsyncJavaScript("return await window.tabbymark.exportPayload(expectedTabID, requestID)",
+                    arguments: ["expectedTabID": tabID, "requestID": requestID], in: nil, contentWorld: .page)
+                guard self.session.containsTab(tabID),
+                      let payload = result as? JSON,
+                      payload["tabID"] as? String == tabID,
+                      payload["requestID"] as? String == requestID else {
+                    throw EditorError("准备导出期间文稿已关闭或切换，请重新导出。")
+                }
+                guard self.session.documentURL(for: tabID) == sourceURL,
+                      self.session.imageSnapshot(for: tabID) == snapshot else {
+                    throw EditorError("准备导出期间文稿位置已变化，请重新导出。")
+                }
                 let export = ExportWindow(session: self.session, resources: self.resources, payload: payload, imageSnapshot: snapshot)
                 export.onClose = { [weak self, weak export] in
                     self?.exportWindows.removeAll { $0 === export }

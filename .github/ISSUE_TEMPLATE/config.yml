@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the user guide / 阅读使用指南
+    url: https://github.com/AlucPro/tabbymark#user-guide
+    about: Check supported files, installation, and current limitations. / 查看支持格式、安装步骤和当前限制。

@@ -74,7 +74,7 @@ import WebKit
         func verify(_ expression: String) async throws {
             let status = try await js("return Boolean(" + expression + ")") as? Bool
             if status != true {
-                let detail = try await js("const i=document.querySelector('.inline-image img'),w=document.querySelector('#writing .cm-content'),r=document.querySelector('#reading');return [window.oldScroll, document.querySelector('.cm-scroller')?.scrollTop, document.hasFocus(), document.activeElement?.className, window.issues, document.body?.innerText.slice(0,500), window.innerWidth, document.querySelector('#reading main')?.clientWidth, document.querySelector('#reading main')?.scrollWidth, getComputedStyle(document.querySelector('#body')).fontSize, i?.getBoundingClientRect().width, i?.getBoundingClientRect().height, i?.naturalWidth, i?.naturalHeight, i&&getComputedStyle(i).maxHeight, i&&getComputedStyle(i).paddingBottom, i?.style.getPropertyValue('--mono-pad'), getComputedStyle(w).lineHeight,document.documentElement.dataset.theme,r.offsetWidth,w.offsetWidth,w.querySelectorAll('img').length,w.contains(i)]")
+                let detail = try await js("const i=document.querySelector('.inline-image img'),w=document.querySelector('#writing .cm-content'),r=document.querySelector('#reading');return [window.oldScroll, document.querySelector('.cm-scroller')?.scrollTop, document.hasFocus(), document.activeElement?.className, window.issues, document.body?.innerText.slice(0,500), window.innerWidth, document.querySelector('#reading main')?.clientWidth, document.querySelector('#reading main')?.scrollWidth, getComputedStyle(document.querySelector('#body')).fontSize, i?.getBoundingClientRect().width, i?.getBoundingClientRect().height, i?.naturalWidth, i?.naturalHeight, i&&getComputedStyle(i).maxHeight, i&&getComputedStyle(i).paddingBottom, i?.style.getPropertyValue('--mono-pad'), getComputedStyle(w).lineHeight,document.documentElement.dataset.theme,r.offsetWidth,w.offsetWidth,w.querySelectorAll('img').length,w.contains(i),document.querySelector('#workspace')?.className,getComputedStyle(document.querySelector('[data-mode=write]')).textDecorationLine]")
                 throw EditorError("Failed: \(expression) \(String(describing: detail))")
             }
         }
@@ -113,6 +113,11 @@ import WebKit
         try await verify("document.querySelector('.current').textContent.includes('山风')")
         try await verify("document.querySelector('.cm-content').innerText.indexOf('**') === -1")
         try await verify("!document.querySelector('#title').hidden && document.querySelector('#tabs').hidden")
+        _ = try await js("document.querySelector('#adjustTheme').focus(); await tabbymark.command('adjustTheme'); return true")
+        try await wait("document.querySelector('#theme-panel').matches(':modal')")
+        _ = try await js("document.querySelector('#theme-done').click(); return true")
+        try await wait("!document.querySelector('#theme-panel').open")
+        try await verify("document.activeElement === document.querySelector('#adjustTheme')")
         try await snapshot("write")
         // compare rendered, active, source and reading views on the same bytes.
         editor.window.makeKeyAndOrderFront(nil)
@@ -175,7 +180,10 @@ import WebKit
         try await wait("document.querySelector('.md-fence')?.textContent === '~~~text' && !document.querySelector('.md-fence .tok-keyword')")
         _ = try await js("await tabbymark.command('undo'); return true")
         try await wait("document.querySelector('.md-fence .tok-keyword')")
-        guard !session.dirty, session.draft == codeSample else { throw EditorError("language undo changed source") }
+        guard !session.dirty, session.draft == codeSample else {
+            let current = session.draft
+            throw EditorError("language undo changed source (dirty=\(session.dirty), expectedBytes=\(codeSample.utf8.count), actualBytes=\(current.utf8.count), actualTail=\(String(current.suffix(100))))")
+        }
         _ = try await js("await tabbymark.command('source'); return true")
         try await wait("document.querySelector('#writing.source .tok-keyword')")
         try await verify("palette('#writing.source') === lightCode")
@@ -305,6 +313,18 @@ import WebKit
             input.value = name
             input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles:true }))
         }
+        const keyboardTarget = rowFor('旅行笔记/下次出发.md')
+        keyboardTarget.focus()
+        keyboardTarget.dispatchEvent(new KeyboardEvent('keydown', { key:'F10', shiftKey:true, bubbles:true, cancelable:true }))
+        return true
+        """)
+        try await verify("document.querySelector('#file-menu:popover-open') && document.activeElement === document.querySelector('#file-menu button')")
+        _ = try await js("document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true})); return true")
+        try await verify("!document.querySelector('#file-menu:popover-open') && document.activeElement === window.rowFor('旅行笔记/下次出发.md')")
+        _ = try await js("document.querySelector('#file-actions').click(); return true")
+        try await verify("document.querySelector('#file-menu:popover-open')")
+        _ = try await js("document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true})); return true")
+        _ = try await js("""
         editName('', '取消新建', 'Escape')
         contextFor('旅行笔记/下次出发.md')
         return true
@@ -508,7 +528,7 @@ import WebKit
             throw EditorError("large document save mismatch")
         }
         _ = try await js("await tabbymark.command('write'); await tabbymark.command('new'); return true")
-        try await verify("document.querySelector('.cm-placeholder') && !document.querySelector('#sample').hidden")
+        try await verify("document.querySelector('.cm-placeholder') && !document.querySelector('#sample').hidden && document.querySelector('#sample').textContent.includes('体验排版与导出')")
         try await snapshot("empty")
         _ = try await js("await tabbymark.command('sample'); return true")
         try await verify("document.querySelector('.md-h1').textContent === '山风经过书页'")
@@ -525,11 +545,11 @@ import WebKit
         editor.window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         editor.window.makeFirstResponder(web)
+        try await Task.sleep(nanoseconds: 100_000_000)
         let writeHint = "getComputedStyle(document.querySelector('[data-mode=write]')).textDecorationLine"
         func verifyWritingFocus() async throws {
-            try await wait("document.querySelector('#writing:not(.source) .cm-content:focus-visible')")
+            try await wait("document.querySelector('#writing:not(.source) .cm-content:focus-visible') && \(writeHint) === 'underline'")
             try await verify("getComputedStyle(document.activeElement).outlineStyle === 'none'")
-            try await verify("\(writeHint) === 'underline'")
         }
         for theme in ["paper", "classic", "night"] {
             _ = try await js("""
@@ -556,7 +576,13 @@ import WebKit
             try await Task.sleep(nanoseconds: 25_000_000)
         }
         guard session.draft == sample, session.dirty, session.document.url == nil else {
-            throw EditorError("Quick Open lost unsaved draft (\(session.draft.count)/\(sample.count), dirty=\(session.dirty), url=\(String(describing: session.document.url)))")
+            let actual = Array(session.draft.unicodeScalars)
+            let expected = Array(sample.unicodeScalars)
+            var mismatch = 0
+            while mismatch < min(actual.count, expected.count) && actual[mismatch] == expected[mismatch] { mismatch += 1 }
+            let actualContext = String(String.UnicodeScalarView(actual.dropFirst(max(0, mismatch - 8)).prefix(24)))
+            let expectedContext = String(String.UnicodeScalarView(expected.dropFirst(max(0, mismatch - 8)).prefix(24)))
+            throw EditorError("Quick Open draft mismatch at scalar \(mismatch) (\(session.draft.utf16.count)/\(sample.utf16.count), dirty=\(session.dirty), url=\(String(describing: session.document.url)), actual=\(actualContext.debugDescription), expected=\(expectedContext.debugDescription))")
         }
         try await verifyWritingFocus()
         try manager.removeItem(at: archived)
@@ -978,6 +1004,12 @@ import WebKit
         let hugeChunk = "## 大章节\n\n山风经过书页，Mixed English 12345 排版测试段落。\n\n```js\nconst value = 42;\n```\n\n"
         let hugeText = String(repeating: hugeChunk, count: 5 * 1024 * 1024 / hugeChunk.utf8.count)
         try hugeText.write(to: hugeDoc, atomically: true, encoding: .utf8)
+        let thresholdExact = w2Root.appendingPathComponent("threshold-exact.md")
+        try String(repeating: "中", count: 262_144).write(to: thresholdExact, atomically: true, encoding: .utf8)
+        let thresholdOver = w2Root.appendingPathComponent("threshold-over.md")
+        try (String(repeating: "中", count: 262_144) + "中").write(to: thresholdOver, atomically: true, encoding: .utf8)
+        let emojiExact = w2Root.appendingPathComponent("emoji-exact.md")
+        try String(repeating: "🌲", count: 131_072).write(to: emojiExact, atomically: true, encoding: .utf8)
         for i in 1...4 {
             try "tab \(i)".write(to: w2Root.appendingPathComponent("t\(i).md"), atomically: true, encoding: .utf8)
         }
@@ -1001,7 +1033,7 @@ import WebKit
                 if let ok = try? await w2js("return Boolean(" + expr + ")") as? Bool, ok { return }
                 try await Task.sleep(nanoseconds: 30_000_000)
             }
-            let dbg = try? await w2js("return [window.issues, document.querySelector('#saved')?.textContent, document.querySelector('#body')?.innerHTML?.slice(0,200)]")
+            let dbg = try? await w2js("return [window.issues, document.querySelector('#saved')?.textContent, document.querySelector('#title')?.textContent, document.querySelector('#body')?.textContent?.length, document.querySelector('#body [role=note]')?.textContent, document.querySelector('#body')?.innerHTML?.slice(0,200)]")
             throw EditorError("W2A waited for \(expr): \(String(describing: dbg))")
         }
         try await w2wait("window.tabbymark && document.querySelector('.cm-content[contenteditable=true]') && document.querySelector('#title')?.textContent === 'py.md'")
@@ -1013,37 +1045,64 @@ import WebKit
         try await w2wait("document.querySelector('#body .tok-keyword')?.textContent === 'def'")
 
         // CR-P1-03: IME Escape guard on theme panel & search panel, and autoSave pause while composing.
-        _ = try await w2js("await tabbymark.command('write'); await tabbymark.command('adjustTheme'); await tabbymark.command('find'); return true")
-        try await w2wait("document.querySelector('#theme-panel').open && document.querySelector('.cm-search')")
+        _ = try await w2js("await tabbymark.command('write'); await tabbymark.command('adjustTheme'); return true")
+        try await w2wait("document.querySelector('#theme-panel').matches(':modal')")
         _ = try await w2js("""
         const ev = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true, cancelable: true })
         Object.defineProperty(ev, 'isComposing', { value: true })
         document.activeElement.dispatchEvent(ev)
         return true
         """)
-        let imePanelsKept = try await w2js("return [Boolean(document.querySelector('#theme-panel').open), Boolean(document.querySelector('.cm-search'))]") as? [Bool]
-        guard imePanelsKept == [true, true] else {
-            throw EditorError("CR-P1-03: IME Escape closed theme panel or search panel: \(String(describing: imePanelsKept))")
+        let imeThemeKept = try await w2js("return Boolean(document.querySelector('#theme-panel').open)") as? Bool
+        guard imeThemeKept == true else {
+            throw EditorError("CR-P1-03: IME Escape closed the theme panel")
         }
         _ = try await w2js("document.querySelector('#theme-done').click(); return true")
-        // Verify composition pauses 2s timer autoSave.
+        _ = try await w2js("await tabbymark.command('find'); return true")
+        try await w2wait("document.querySelector('.cm-search')")
+        _ = try await w2js("""
+        const ev = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true, cancelable: true })
+        Object.defineProperty(ev, 'isComposing', { value: true })
+        document.activeElement.dispatchEvent(ev)
+        return true
+        """)
+        let imeSearchKept = try await w2js("return Boolean(document.querySelector('.cm-search'))") as? Bool
+        guard imeSearchKept == true else { throw EditorError("CR-P1-03: IME Escape closed the search panel") }
+        _ = try await w2js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true})); return true")
+        try await w2wait("!document.querySelector('.cm-search')")
+        // Composition blocks timer/blur saves and tab switches until the final text is committed.
         let pyBefore = try String(contentsOf: pyDoc, encoding: .utf8)
+        let composingTabID = w2Session.id
         _ = try await w2js("""
         const c = document.querySelector('.cm-content')
         c.focus()
         c.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
         document.execCommand('insertText', false, 'pinyin')
+        await tabbymark.command('autoSaveOnBlur')
+        await tabbymark.command('nextTab')
         return true
         """)
+        try await w2wait("document.querySelector('#title')?.textContent === 'py.md'")
+        guard w2Session.id == composingTabID else { throw EditorError("IME composition switched to another tab") }
         try await Task.sleep(nanoseconds: 2_300_000_000)
         guard try String(contentsOf: pyDoc, encoding: .utf8) == pyBefore else {
-            throw EditorError("CR-P1-03: autoSave wrote uncommitted IME composition text to disk")
+            throw EditorError("CR-P1-03: timer or blur autoSave wrote IME composition text to disk")
         }
         _ = try await w2js("document.querySelector('.cm-content').dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })); return true")
         try await Task.sleep(nanoseconds: 2_300_000_000)
         guard try String(contentsOf: pyDoc, encoding: .utf8).contains("pinyin") else {
             throw EditorError("CR-P1-03: autoSave did not resume after compositionend")
         }
+        let sequenceTabID = w2Session.id
+        let sequenceDraft = w2Session.draft
+        _ = try w2Session.handle(["type": "composition", "id": sequenceTabID, "sequence": 20, "composing": true])
+        _ = try w2Session.handle(["type": "composition", "id": sequenceTabID, "sequence": 21, "composing": true])
+        _ = try w2Session.handle(["type": "composition", "id": sequenceTabID, "sequence": 20, "composing": false, "text": "stale" ])
+        _ = try w2Session.handle(["type": "nextTab", "id": sequenceTabID])
+        guard w2Session.id == sequenceTabID && w2Session.draft == sequenceDraft else {
+            throw EditorError("CR-P1-03: a stale composition completion unlocked navigation or replaced the draft")
+        }
+        _ = try w2Session.handle(["type": "composition", "id": sequenceTabID, "sequence": 21, "composing": false, "text": sequenceDraft])
 
         // CR-P1-08 / TEST-P1-03: Pasting chart_a).png renders with naturalWidth > 0.
         let tinyPngB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -1086,8 +1145,21 @@ import WebKit
         return performance.now() - t0
         """) as? Double ?? 9999
         print("Perf TEST-P1-01 5MB read mode switch: \(String(format: "%.2f", hugeReadMs)) ms")
-        try await w2wait("document.querySelector('#body [role=note]')?.textContent?.includes('轻量阅读渲染')")
+        try await w2wait("document.querySelector('#body [role=note]')?.textContent?.includes('行内样式未完整渲染')")
         guard hugeReadMs < 500.0 else { throw EditorError("TEST-P1-01: 5MB read mode switch took \(hugeReadMs) ms (>= 500 ms)") }
+        _ = try await w2js("await tabbymark.command('leaf', {path:'threshold-exact.md'}); await tabbymark.command('read'); return true")
+        try await w2wait("document.querySelector('#title')?.textContent === 'threshold-exact.md' && document.querySelector('#body')?.textContent?.includes('中')")
+        guard w2Session.draft.utf16.count == 262_144 else { throw EditorError("#11: exact Chinese threshold fixture has the wrong UTF-16 length") }
+        let exactWasLight = try await w2js("return Boolean(document.querySelector('#body [role=note]'))") as? Bool
+        guard exactWasLight == false else { throw EditorError("#11: 262,144 UTF-16 code units incorrectly entered lightweight reading") }
+        _ = try await w2js("await tabbymark.command('leaf', {path:'threshold-over.md'}); await tabbymark.command('read'); return true")
+        try await w2wait("document.querySelector('#title')?.textContent === 'threshold-over.md' && document.querySelector('#body [role=note]')?.textContent?.includes('行内样式未完整渲染')")
+        guard w2Session.draft.utf16.count == 262_145 else { throw EditorError("#11: over-threshold Chinese fixture has the wrong UTF-16 length") }
+        _ = try await w2js("await tabbymark.command('leaf', {path:'emoji-exact.md'}); await tabbymark.command('read'); return true")
+        try await w2wait("document.querySelector('#title')?.textContent === 'emoji-exact.md' && document.querySelector('#body')?.textContent?.includes('🌲')")
+        guard w2Session.draft.utf16.count == 262_144 else { throw EditorError("#11: exact emoji threshold fixture has the wrong UTF-16 length") }
+        let emojiWasLight = try await w2js("return Boolean(document.querySelector('#body [role=note]'))") as? Bool
+        guard emojiWasLight == false else { throw EditorError("#11: emoji code units were counted as UTF-8 bytes rather than JavaScript UTF-16 units") }
         _ = try await w2js("await tabbymark.command('write'); return true")
 
         // CR-P1-02: Closing overflow tabs in narrow window updates #more-tabs count and removes it when empty.

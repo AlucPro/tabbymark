@@ -17,9 +17,11 @@ export function createThemePanel({ getModel, view, apply, persist, notify }) {
   const paper = $('#theme-paper')
   const texture = $('#theme-texture')
   const han = $('#theme-han')
+  panel.addEventListener('cancel', event => event.preventDefault())
   let theme = null
   let snapshot
   let pending = Promise.resolve()
+  let returnFocus = null
 
   weight.replaceChildren(new Option('主题默认', 'theme'),
     ...WEIGHT_CHOICES.map(value => new Option(String(value), String(value))))
@@ -100,10 +102,11 @@ export function createThemePanel({ getModel, view, apply, persist, notify }) {
       notify('源码视图保留固定字号和行号；请切到写作或阅读视图再调整主题。')
       return
     }
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     theme = model.theme
     const original = model.themePrefs?.[theme]
     snapshot = original === undefined ? undefined : JSON.parse(JSON.stringify(original))
-    if (!panel.open) panel.show()
+    if (!panel.open) panel.showModal()
     refresh()
     scale.focus()
   }
@@ -113,6 +116,9 @@ export function createThemePanel({ getModel, view, apply, persist, notify }) {
     theme = null
     snapshot = undefined
     choice.hidden = true
+    const target = returnFocus
+    returnFocus = null
+    queueMicrotask(() => { if (target?.isConnected) target.focus({ preventScroll: true }) })
   }
 
   function cancel() {

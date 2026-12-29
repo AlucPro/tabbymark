@@ -72,7 +72,8 @@
   font-weight: 800; text-decoration: none;
 }
 :root[data-theme="monospace"] :is(#body, #writing:not(.source)) :is(a,.md-link) {
-  color: inherit; text-decoration: underline 2px; text-underline-offset: auto;
+  color: inherit; text-decoration-line: underline; text-decoration-thickness: 2px;
+  text-underline-offset: auto;
 }
 :root[data-theme="monospace"] #body p { margin: var(--row) 0; hyphens: auto; }
 :root[data-theme="monospace"] #body :is(ul,ol) { margin: 0 0 var(--row); padding: 0; }

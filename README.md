@@ -11,10 +11,10 @@
 <p align="center">
   <a href="https://github.com/AlucPro/tabbymark/releases/latest"><img src="https://img.shields.io/github/v/release/AlucPro/tabbymark?label=release&color=3b5849" alt="Latest release" /></a>
   <a href="#system-requirements"><img src="https://img.shields.io/badge/macOS-14.0%2B-1f2421" alt="macOS 14.0+" /></a>
-  <a href="#why-native-matters"><img src="https://img.shields.io/badge/Core-~1.5%20MB%20%2F%20App%20~11.6%20MB-526758" alt="Core ~1.5 MB / App ~11.6 MB" /></a>
-  <a href="#why-native-matters"><img src="https://img.shields.io/badge/Cold%20Start-~516%20ms-6c7a6e" alt="Cold Start ~516 ms" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b5849" alt="MIT License" /></a>
 </p>
+
+> **Before downloading**: the app interface is currently in Simplified Chinese. The prebuilt archive targets Apple Silicon on macOS 14 or later, is ad-hoc signed and not notarized, and its installation guide includes Gatekeeper steps. English UI is tracked in [issue #1](https://github.com/AlucPro/tabbymark/issues/1). See [installation and checksum instructions](#installation).
 
 <p align="center">
   <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
@@ -23,7 +23,8 @@
 <p align="center">
   <a href="#installation">Download</a> ·
   <a href="#why-tabbymark">Highlights</a> ·
-  <a href="#user-guide">User Guide</a>
+  <a href="#user-guide">User Guide</a> ·
+  <a href="./ROADMAP.md">Roadmap &amp; Feedback</a>
 </p>
 
 ---
@@ -63,7 +64,7 @@ Switch seamlessly between **Write** (`⌘1`), **Source** (`⌘2`), and **Read** 
 Keep your writing as plain files inside regular macOS directories. The lazy-loaded sidebar handles deep folders quickly, tabs disambiguate duplicate filenames and tuck cleanly into an overflow menu on narrower windows, and `⌘K` Quick Open jumps straight to the right note. Paste, drag, or insert local images (`⇧⌘I`) into a sibling `assets/` folder—served safely inside a workspace-scoped custom scheme.
 
 <p align="center">
-  <img src="./Assets/showcase/workspace-illustrated.webp" alt="TabbyMark local folder tree, multi-tab bar, and sandboxed inline images" width="860" />
+  <img src="./Assets/showcase/workspace-illustrated.webp" alt="TabbyMark local folder tree, multi-tab bar, and workspace-bounded image loading" width="860" />
 </p>
 
 ### Predictable Print and Long-Image Export
@@ -76,17 +77,10 @@ When a draft is ready to share, export directly to **A4 paginated PDF** (portrai
 
 ### Why Native Matters
 
-Measured on Apple M1 Pro (16 GB RAM, `-O -whole-module-optimization` release build, isolated `HOME`):
-
 | Metric | Measurement |
 | --- | --- |
-| Cold start to interactive editor | **~516 ms** (median) |
-| App bundle / release ZIP size | **~11.6 MB** / **~10.6 MB** (~10.04 MB, or ~86.5%, is bundled `wenkai.woff2`) |
-| Core app size (excluding `wenkai.woff2`) | **~1.52 MB** (native Swift binary + web core) |
-| 100-doc / 10-level folder traversal | **~8.7 ms** (root listing ~2.7 ms) |
-| 20 KB tab switch | **~8 ms** (`0` `#tree` / `#tabs` DOM rebuilds) |
-| 20 KB Write → Read switch | **~26 ms** (first), **~1 ms** (cached repeat) |
-| 5 MB large document | **~476 ms** open in Write mode (`< 1 ms` typing latency); **56–59 ms** chunked lightweight Read mode |
+| Release asset size | Check the byte count and checksum for the exact version on the [release page](https://github.com/AlucPro/tabbymark/releases/latest). |
+| Performance measurements | No timing is presented as a release guarantee. Results depend on hardware, document shape, build and test method. |
 
 ---
 
@@ -96,7 +90,7 @@ Measured on Apple M1 Pro (16 GB RAM, `-O -whole-module-optimization` release bui
 
 - **Runtime**: **macOS 14.0 (Sonoma)** or later.
   - Pre-built GitHub Release ZIPs target **Apple Silicon (`arm64`)**.
-  - **Intel (`x86_64`)** Macs are fully supported by [building natively from source](#building-from-source) (takes about a minute).
+  - No pre-built Intel archive is provided. A native source build may work on Intel, but Intel is not covered by the current release verification.
 - **Building from source**:
   - Xcode Command Line Tools (`xcode-select --install` — provides `swiftc`, `codesign`, `iconutil`, and `plutil`)
   - **Node.js `>= 20.19.0`**
@@ -112,7 +106,15 @@ TabbyMark installs into your **user Applications folder**: **`~/Applications/Tab
 
 Open-source releases are currently **ad-hoc signed** and **not notarized** with an Apple Developer ID certificate. When you download a ZIP through a browser, macOS attaches the `com.apple.quarantine` attribute, so Gatekeeper will block `install.command` or `TabbyMark.app` until you clear it.
 
-Download the latest archive from **[GitHub Releases](https://github.com/AlucPro/tabbymark/releases/latest)**, verify its `.sha256` checksum if desired, unzip it, and run:
+Download the versioned ZIP and its matching `.sha256` file from **[GitHub Releases](https://github.com/AlucPro/tabbymark/releases/latest)** into the same folder. Verify the checksum before unzipping:
+
+```bash
+shasum -a 256 -c "TabbyMark-<version>-build<build>-arm64.zip.sha256"
+```
+
+Continue only when the command reports `OK`. A matching checksum checks file integrity; it does not by itself verify who published the file. If either file is missing, the browser unzipped the archive automatically, or the checksum differs, download both files again from the official release page and stop if they still do not match.
+
+After verification, unzip the archive and run:
 
 ```bash
 # 1. Remove the quarantine attribute from the extracted TabbyMark folder
@@ -143,10 +145,10 @@ Repeat the installation steps with the newer release archive or build. Existing 
 
 ### Core Writing Workflow
 
-- **Three focused modes**: Switch freely between **Write** (`⌘1`, live inline syntax styling), **Source** (`⌘2`, plain Markdown with CodeMirror 6), and **Read** (`⌘3`, cached reading layout). Switching modes never rewrites your Markdown file, and every tab maintains its own independent undo/redo history. Documents larger than 256 KB automatically use chunked lightweight rendering in Read mode to stay responsive.
+- **Three focused modes**: Switch freely between **Write** (`⌘1`, live inline syntax styling), **Source** (`⌘2`, plain Markdown with CodeMirror 6), and **Read** (`⌘3`, cached reading layout). Switching modes never rewrites your Markdown file, and every tab maintains its own independent undo/redo history. In Read mode, documents longer than 262,144 JavaScript UTF-16 code units use a lightweight renderer so the original text remains available without full rich rendering.
 - **Multi-tab bar**: Open multiple documents at once. Duplicate filenames automatically show the shortest disambiguating parent path suffix (for example, `README.md · docs` vs. `README.md · notes`), and narrow windows collect extra tabs into an overflow popover.
 - **Fast `⌘K` Quick Open**: Uses an incremental workspace scan with filename-first ranking and recent-file priority. Matching uses zero-bloat **Unicode NFC** literal, subsequence, and path-fragment matching (*note: TabbyMark does **not** bundle a Chinese pinyin dictionary*).
-- **Auto-save modes** (under **File → Auto Save**):
+- **Auto-save modes** (under **文件 → 自动保存** / File → Auto Save):
   - **Off (manual save)**
   - **On tab switch / window blur**
   - **2 seconds after typing stops (default)**
@@ -156,7 +158,7 @@ Repeat the installation steps with the newer release archive or build. Existing 
   - Lazy-loaded folder tree with in-app **create**, **rename**, and **move to Trash** actions, including conflict checks and unsaved-copy safeguards.
   - **Symlink boundaries**: in-workspace leaf `.md` symlinks are editable; external `.md` symlinks open in read-only preview with a notice banner; directory symlinks, broken links, and cycles are safely ignored.
   - **POSIX permissions & conflicts**: protects read-only files (`0444`) from accidental overwrite, atomically preserves existing file modes (such as `0600`) when saving, and detects external disk changes before saving or auto-saving so drafts are never silently overwritten.
-- **Built-in sample document**: Open **Help → Open Sample Document** (or click the sample button in the status bar) anytime to explore typography and themes without modifying your own files.
+- **Built-in sample document**: Open **帮助 → 打开试写示例** (Help → Open Sample Document), or click the sample button in the status bar, to explore typography and themes without modifying your own files.
 
 ---
 
@@ -164,27 +166,41 @@ Repeat the installation steps with the newer release archive or build. Existing 
 
 #### Local Images
 
-- Paste an image from the clipboard, drag and drop an image file into the editor, or press **`⇧⌘I`** (**Edit → Insert Image…**).
+- Paste an image from the clipboard, drag and drop an image file into the editor, or press **`⇧⌘I`** (**编辑 → 插入图片…** / Edit → Insert Image…). Supported image formats are JPG/JPEG, PNG, GIF, WebP and AVIF. Image insertion accepts files up to 20 MiB.
 - TabbyMark saves the image into a sibling **`assets/`** directory with a sanitized filename and inserts a valid relative Markdown link.
-- Inside the editor and export windows, images load exclusively through a sandboxed custom scheme (`tabbymark-image:`) restricted to the active document's workspace boundary. `WKWebView` is never granted broad local file access.
+- Inside the editor and export windows, images load through the `tabbymark-image:` WebKit scheme, which limits image reads to the active document's workspace boundary. This is WebKit-level image isolation. The macOS app is not distributed with App Sandbox enabled.
 
 #### Exporting to PDF and Long-Image JPG
 
-Open **File → Export Current Document…** to launch the dedicated export preview window:
+Open **文件 → 导出当前文稿…** (File → Export Current Document…) to launch the dedicated export preview window:
 
 - **Formats**:
   - **A4 paginated PDF** (portrait or landscape, with a searchable CJK text layer)
   - **1240px fixed-width paginated JPG** long images
 - **Options**: Choose plain black-on-white or the active reading theme, plus paper texture preferences.
-- **Snapshot isolation**: Exports render from a frozen document and image-boundary snapshot, so switching or closing tabs in the main window will not break an in-progress export. TabbyMark also prevents accidental quit while an export is running.
+- **Snapshot isolation**: Exports render from a captured document and image-boundary snapshot, so switching or closing tabs in the main window will not change a prepared export. TabbyMark also prevents accidental quit while an export is running.
 - **Shortcut**: Pressing `⌘W` while the Export window is focused closes the Export window instead of the active editor tab.
 - *Note: HTML file export is not currently supported.*
+
+----
+
+### Supported Files and Markdown
+
+| Area | Current behavior |
+| --- | --- |
+| Markdown files | Opens `.md`, `.markdown`, `.mdown` and `.mkd` files encoded as UTF-8, with or without a UTF-8 BOM. Save older encodings as UTF-8 copies before opening them. |
+| Large documents | Read mode switches to a lightweight renderer after 262,144 JavaScript UTF-16 code units. Tables, images, links, lists and inline styling are not fully rendered in that mode. The source text remains available in Write and Source modes. |
+| Markdown syntax | Headings, paragraphs, emphasis, lists, quotes, tables and fenced code are supported. Task-list checkboxes and footnotes are not implemented. Raw HTML is escaped. Bare URLs are not automatically linked. Syntax highlighting is provided for JavaScript, TypeScript, JSON, Python and Shell. |
+| Links | HTTP(S) links and in-document anchors are supported. Relative Markdown links and `mailto:` links do not open in the app. |
+| Images | Local relative JPG/JPEG, PNG, GIF, WebP and AVIF images can be displayed. Image insertion accepts files up to 20 MiB. |
+| File metadata | Saves atomically and preserves POSIX mode where supported. Owner, ACL, extended attributes, hard-link relationships and power-loss durability are not preserved or guaranteed. |
+| Privacy boundary | `tabbymark-image:` limits WebKit image access to the document workspace. The macOS app does not have App Sandbox enabled. External Markdown symlinks open read-only. A read-only `0444` file cannot be renamed or moved to Trash from the app. |
 
 ---
 
 ### Custom Themes
 
-TabbyMark includes four built-in themes—**Classic Kai (经典楷体)**, **The Monospace Web**, **Paper (纸页)**, and **Night (夜读)**—plus live adjustments under **View → Adjust Current Theme…** (font scale `80%–150%`, weight, leading `1.2–2.5`, paper palette, paper grain/lines/grid texture, CJK font selector, synced or independent Write/Read profiles, cancel/rollback, and one-click reset).
+TabbyMark includes four built-in themes—**Classic Kai (经典楷体)**, **The Monospace Web**, **Paper (纸页)**, and **Night (夜读)**—plus live adjustments under **显示 → 调整当前主题…** (View → Adjust Current Theme…). Adjust font scale (`80%–150%`), weight, leading (`1.2–2.5`), paper palette, texture, CJK font and separate or synced Write/Read profiles. Changes can be cancelled or reset.
 
 Custom JSON themes live in:
 
@@ -192,7 +208,7 @@ Custom JSON themes live in:
 ~/.config/tabbymark/themes/
 ```
 
-Drop any valid `.json` file (up to **64 KiB**) into that directory and choose **View → Reload Themes**, or import one directly via **View → Import Theme…** (**View → Open Themes Folder** opens the folder in Finder).
+Drop any valid `.json` file (up to **64 KiB**) into that directory and choose **显示 → 重新加载主题**, or import one directly via **显示 → 导入主题…** (**显示 → 打开主题文件夹** opens the folder in Finder).
 
 A complete `forest.json` example (included at `TabbyMark/forest.json` in release archives and `Themes/forest.json` in the repository):
 
@@ -269,7 +285,7 @@ Custom themes may only supply safe data—never arbitrary CSS:
 | `⌘H` | Hide TabbyMark |
 | `⌘Q` | Quit TabbyMark |
 
-*Tip: Export the active document from **File → Export Current Document…**.*
+*Tip: Export the active document from **文件 → 导出当前文稿…** (File → Export Current Document…).*
 
 ---
 
@@ -282,7 +298,7 @@ pnpm install --frozen-lockfile
 ./build.sh
 ```
 
-The signed application bundle is written to `dist/TabbyMark.app` (native to your Mac's architecture—both **Apple Silicon** and **Intel** are supported).
+The app bundle is written to `dist/TabbyMark.app` for the build machine's architecture. Intel source builds may work, but are not covered by the current release verification.
 
 #### Font Fetching and Offline Builds
 
@@ -309,6 +325,9 @@ HOME="$(mktemp -d)" ./test.sh
 
 # Verify a tagged release archive against its manifest, checksum, and Git tag
 pnpm version:verify <version>
+
+# Print internal facts from the verified release archive and extracted app
+pnpm release:facts <version>
 ```
 
 > Always pass an isolated `HOME` when running `./test.sh` so your personal `~/.config/tabbymark` directory and `~/Applications/TabbyMark.app` stay untouched.
@@ -322,10 +341,14 @@ pnpm version:verify <version>
 - **Strict Content Security Policy**:
   - Editor window: `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src tabbymark-image:; font-src 'self'; base-uri 'none'; form-action 'none'`
   - Export window: adds `frame-src 'none'; object-src 'none'; connect-src 'none'`.
-- **Sandboxed local images**: Custom `tabbymark-image:` scheme enforces workspace-boundary checks instead of granting `WKWebView` filesystem access.
+- **Workspace-limited local images**: The custom `tabbymark-image:` scheme enforces image-read boundaries at the WebKit layer. The macOS app does not have App Sandbox enabled.
 - **File safety**: Symlink isolation, POSIX read-only (`0444`) overwrite protection, atomic writes preserving existing permissions (such as `0600`), and external disk-conflict detection.
 - **Safe config persistence**: `~/.config/tabbymark/config.json` is written atomically with mode `0600`. Unparseable configs are backed up rather than silently wiped, and configs from newer schema versions are never overwritten.
 - **Validated custom themes**: JSON themes are capped at 64 KiB and validated against strict color, font, and numeric bounds.
+
+### Feedback
+
+Report a reproducible problem with the [bug report form](https://github.com/AlucPro/tabbymark/issues/new?template=bug.yml), or share an idea with the [feature form](https://github.com/AlucPro/tabbymark/issues/new?template=feature.yml). Please use synthetic documents and remove private text, personal paths, and sensitive screenshots before posting.
 
 ---
 

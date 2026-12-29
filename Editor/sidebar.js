@@ -74,6 +74,30 @@ export function sidebarActions(tree, enabled, command, focusEditor) {
     })
   }
 
+  function openKeyboardMenu(row) {
+    const target = row ?? tree
+    const rect = row?.getBoundingClientRect()
+    target.dispatchEvent(new MouseEvent('contextmenu', {
+      bubbles: true, cancelable: true,
+      clientX: rect ? Math.min(rect.right, innerWidth - 180) : 16,
+      clientY: rect ? Math.min(rect.top, innerHeight - 100) : 52
+    }))
+  }
+
+  document.querySelector('#file-actions')?.addEventListener('click', () => {
+    if (!enabled()) return
+    const focused = tree.contains(document.activeElement) ? document.activeElement.closest('.entry') : null
+    const row = focused ?? tree.querySelector('.entry.current') ?? tree.querySelector('.entry')
+    openKeyboardMenu(row)
+  })
+
+  tree.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229) return
+    if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+    event.preventDefault()
+    openKeyboardMenu(event.target.closest('.entry'))
+  })
+
   // Prevent right-click / Ctrl-click on <summary> from toggling folder disclosure.
   tree.addEventListener('click', event => {
     if (performance.now() < suppressSummaryClick && event.target.closest('summary')) {

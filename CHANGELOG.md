@@ -4,6 +4,15 @@ All notable changes to **TabbyMark** are documented in this file.
 
 The format follows Semantic Versioning, and release headings use `## X.Y.Z (build N)` to match automated checks in `Tools/version.mjs`.
 
+## 0.1.2 (build 3)
+
+### Highlights
+- **Safer Chinese writing and export**: Defer saves until IME composition is committed and capture export content and styling from the originating tab before asynchronous preparation.
+- **Clearer first use and large-document behavior**: Improve the sample entry, keyboard file actions, Quick Open state, save announcements, and the explanation shown when lightweight reading omits some Markdown rendering.
+- **More reliable settings and themes**: Restrict settings and custom-theme permissions, reject unsafe linked configuration files, and keep small theme labels readable across built-in light and dark themes.
+- **Release and feedback preparation**: Verify release archives locally, check the unpacked app, and add bilingual issue forms, a pull request template, and a public roadmap.
+- **Accurate documentation**: Clarify supported workflows, installation requirements, file and Markdown boundaries, and the limits of Intel source-build verification.
+
 ## 0.1.1 (build 2)
 
 First public GitHub Release of **TabbyMark** with prebuilt macOS (`arm64`) archive, bilingual documentation, and showcase media.

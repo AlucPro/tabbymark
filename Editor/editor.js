@@ -601,17 +601,9 @@ function setMode(next, force = false, skipTheme = false) {
   updateWritingFocus()
 }
 
-let writingFocusFrame = 0
 function updateWritingFocus() {
   const focused = Boolean(document.querySelector('#writing:not(.source) .cm-content:focus-visible'))
   $('#workspace')?.classList.toggle('writing-focused', focused)
-}
-function scheduleWritingFocusUpdate() {
-  if (writingFocusFrame) cancelAnimationFrame(writingFocusFrame)
-  writingFocusFrame = requestAnimationFrame(() => {
-    writingFocusFrame = 0
-    updateWritingFocus()
-  })
 }
 
 function wrap(marker) {
@@ -1043,9 +1035,9 @@ for (const bar of document.querySelectorAll('.bar')) {
     native('zoomWindow')
   })
 }
-document.addEventListener('focusin', scheduleWritingFocusUpdate)
-document.addEventListener('focusout', () => queueMicrotask(scheduleWritingFocusUpdate))
-window.addEventListener('focus', scheduleWritingFocusUpdate)
-window.addEventListener('blur', scheduleWritingFocusUpdate)
+document.addEventListener('focusin', updateWritingFocus)
+document.addEventListener('focusout', () => queueMicrotask(updateWritingFocus))
+window.addEventListener('focus', updateWritingFocus)
+window.addEventListener('blur', updateWritingFocus)
 window.tabbymark = { command, themePanel, exportPayload, alignMedia: scheduleMedia }
 command('start')

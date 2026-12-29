@@ -183,7 +183,10 @@ code, pre, .md-code, .md-fence, .md-table {
    Toggle a class in editor.js instead of :has(:focus-visible) for WebKit 18 (macOS 15). */
 #writing:not(.source) .cm-content:focus-visible { outline: none; }
 #workspace.writing-focused [data-mode=write] {
-  text-decoration: underline 2px var(--accent);
+  /* WebKit on macOS 15 can discard the shorthand when it includes thickness. */
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
 }
 #writing .cm-placeholder { color: var(--secondary); }

@@ -74,7 +74,7 @@ import WebKit
         func verify(_ expression: String) async throws {
             let status = try await js("return Boolean(" + expression + ")") as? Bool
             if status != true {
-                let detail = try await js("const i=document.querySelector('.inline-image img'),w=document.querySelector('#writing .cm-content'),r=document.querySelector('#reading');return [window.oldScroll, document.querySelector('.cm-scroller')?.scrollTop, document.hasFocus(), document.activeElement?.className, window.issues, document.body?.innerText.slice(0,500), window.innerWidth, document.querySelector('#reading main')?.clientWidth, document.querySelector('#reading main')?.scrollWidth, getComputedStyle(document.querySelector('#body')).fontSize, i?.getBoundingClientRect().width, i?.getBoundingClientRect().height, i?.naturalWidth, i?.naturalHeight, i&&getComputedStyle(i).maxHeight, i&&getComputedStyle(i).paddingBottom, i?.style.getPropertyValue('--mono-pad'), getComputedStyle(w).lineHeight,document.documentElement.dataset.theme,r.offsetWidth,w.offsetWidth,w.querySelectorAll('img').length,w.contains(i)]")
+                let detail = try await js("const i=document.querySelector('.inline-image img'),w=document.querySelector('#writing .cm-content'),r=document.querySelector('#reading');return [window.oldScroll, document.querySelector('.cm-scroller')?.scrollTop, document.hasFocus(), document.activeElement?.className, window.issues, document.body?.innerText.slice(0,500), window.innerWidth, document.querySelector('#reading main')?.clientWidth, document.querySelector('#reading main')?.scrollWidth, getComputedStyle(document.querySelector('#body')).fontSize, i?.getBoundingClientRect().width, i?.getBoundingClientRect().height, i?.naturalWidth, i?.naturalHeight, i&&getComputedStyle(i).maxHeight, i&&getComputedStyle(i).paddingBottom, i?.style.getPropertyValue('--mono-pad'), getComputedStyle(w).lineHeight,document.documentElement.dataset.theme,r.offsetWidth,w.offsetWidth,w.querySelectorAll('img').length,w.contains(i),document.querySelector('#workspace')?.className,getComputedStyle(document.querySelector('[data-mode=write]')).textDecorationLine]")
                 throw EditorError("Failed: \(expression) \(String(describing: detail))")
             }
         }
@@ -548,9 +548,8 @@ import WebKit
         try await Task.sleep(nanoseconds: 100_000_000)
         let writeHint = "getComputedStyle(document.querySelector('[data-mode=write]')).textDecorationLine"
         func verifyWritingFocus() async throws {
-            try await wait("document.querySelector('#writing:not(.source) .cm-content:focus-visible')")
+            try await wait("document.querySelector('#writing:not(.source) .cm-content:focus-visible') && \(writeHint) === 'underline'")
             try await verify("getComputedStyle(document.activeElement).outlineStyle === 'none'")
-            try await verify("\(writeHint) === 'underline'")
         }
         for theme in ["paper", "classic", "night"] {
             _ = try await js("""

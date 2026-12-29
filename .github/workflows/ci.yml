@@ -65,7 +65,7 @@ jobs:
       - name: Run ${{ matrix.suite }} suite
         env:
           HOME: ${{ steps.test-home.outputs.path }}
-        run: mkdir -p .local && ./test.sh "${{ matrix.suite }}" 2>&1 | tee ".local/${{ matrix.suite }}.log"
+        run: set -o pipefail; mkdir -p .local && ./test.sh "${{ matrix.suite }}" 2>&1 | tee ".local/${{ matrix.suite }}.log"
 
       - name: Record suite metadata
         if: always()

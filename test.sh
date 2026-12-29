@@ -39,7 +39,7 @@ run() {
 }
 
 run_node() {
-  run "Node tests" node --test Tests/version.test.mjs Tests/release-facts.test.mjs Tests/release-gates.test.mjs Tests/quick-open.test.mjs Tests/highlight.test.mjs Tests/monospace.test.mjs Tests/theme-options.test.mjs
+  run "Node tests" node --test Tests/version.test.mjs Tests/release-facts.test.mjs Tests/quick-open.test.mjs Tests/highlight.test.mjs Tests/monospace.test.mjs Tests/theme-options.test.mjs
 }
 
 run_build() { run "Build" ./build.sh "$@"; }
@@ -67,60 +67,11 @@ run_bundle() {
   run "Check bundled notices" test -f "$app/Contents/Resources/Web/Notices.txt"
 }
 
-run_ci_suites() {
-  local logs=$TABBYMARK_CI_LOGS name started result failed=0 built=0
-  mkdir -p "$logs"
-  echo '| Suite | Exit | Seconds |' >> "$GITHUB_STEP_SUMMARY"
-  echo '|---|---|---|' >> "$GITHUB_STEP_SUMMARY"
-  for name in node build files compare window theme export install bundle; do
-    started=$(date +%s)
-    echo "::group::$name"
-    if [[ "$name" != node && "$name" != build && "$name" != files && "$built" != 1 ]]; then
-      echo "Skipped $name because build failed" | tee "$logs/$name.log"
-      result=skipped
-    else
-      # Keep errexit inside each suite, including compile_and_run. Capture
-      # pipefail in the parent so unrelated suites can still report results.
-      set +e
-      (
-        set -e
-        if [[ "$name" == build && "$release" == 1 ]]; then
-          run_build --release
-        else
-          "run_$name"
-        fi
-      ) 2>&1 | tee "$logs/$name.log"
-      result=$?
-      set -e
-    fi
-    if [[ "$result" != 0 ]]; then
-      failed=1
-      echo "::error::$name suite exit $result"
-    elif [[ "$name" == build ]]; then
-      built=1
-    fi
-    local duration=$(( $(date +%s) - started ))
-    echo "| $name | $result | $duration |" >> "$GITHUB_STEP_SUMMARY"
-    {
-      echo "suite=$name"
-      echo "sha=$GITHUB_SHA"
-      echo "runner=$RUNNER_OS / $RUNNER_NAME"
-      echo "exit=$result"
-      echo "duration_seconds=$duration"
-      echo "last_log_line=$(tail -n 1 "$logs/$name.log")"
-    } > "$logs/$name.metadata.txt"
-    echo "::endgroup::"
-  done
-  return "$failed"
-}
-
 if [[ "$suite" == --check-unpacked ]]; then
-  # The tag job supplies the verified app in dist. Do not rebuild it here.
+  # The local release script supplies the verified app in dist. Do not rebuild it here.
   run_bundle
   run_install
   run_window
-elif [[ "$suite" == all && -n "${TABBYMARK_CI_LOGS:-}" ]]; then
-  run_ci_suites
 elif [[ "$suite" == all ]]; then
   run_node
   if [[ "$release" == 1 ]]; then run_build --release; else run_build "$@"; fi

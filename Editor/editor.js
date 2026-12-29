@@ -27,7 +27,7 @@ let readCache = null
 let largeReadState = null
 let characters = 0
 let lastLanguage = 'zh-CN'
-let composing = false, pendingLang = null
+let composing = false, compositionTabID = null, compositionSequence = 0, compositionStartPending = Promise.resolve(), deferredAutoSave = null, pendingLang = null
 let readingAtTop = true
 let themePanel
 const expanded = new Set()
@@ -48,7 +48,12 @@ function notify(message) {
 }
 
 const view = new EditorView({ parent: $('#writing') })
-view.contentDOM.addEventListener('compositionstart', () => { composing = true })
+view.contentDOM.addEventListener('compositionstart', () => {
+  composing = true
+  compositionTabID = model?.id ?? null
+  const sequence = ++compositionSequence
+  if (compositionTabID) compositionStartPending = native('composition', { id: compositionTabID, sequence, composing: true }).catch(error => notify(String(error)))
+})
 view.contentDOM.addEventListener('compositionend', () => {
   composing = false
   if (pendingLang && pendingLang !== lastLanguage) {
@@ -59,7 +64,22 @@ view.contentDOM.addEventListener('compositionend', () => {
       if (!composing && !view.composing) view.dispatch({ effects: language.reconfigure(attributes(lang)) })
     })
   }
-  if (model?.autoSave === 'onChange' && model?.file && model?.dirty) scheduleAutoSave()
+  const targetID = compositionTabID
+  const sequence = compositionSequence
+  queueMicrotask(async () => {
+    if (composing || view.composing || !targetID) return
+    try {
+      await compositionStartPending
+      const result = await native('composition', { id: targetID, sequence, composing: false, text: view.state.doc.toString() })
+      if (result?.notice) notify(result.notice)
+      if (compositionTabID === targetID && compositionSequence === sequence) compositionTabID = null
+      else return
+      const pending = deferredAutoSave
+      deferredAutoSave = null
+      if (pending?.targetId === targetID) await runAutoSave(pending.reason, targetID)
+      else if (model?.id === targetID && model?.autoSave === 'onChange' && model?.file && model?.dirty) scheduleAutoSave()
+    } catch (error) { notify(String(error)) }
+  })
 })
 $('#reading').addEventListener('scroll', () => {
   const el = $('#reading')
@@ -154,8 +174,8 @@ async function runAutoSave(reason, targetId = model?.id) {
   clearTimeout(autoSaveTimer)
   if (!model || !targetId || model.autoSave === 'off') return
   if (reason === 'timer' && model.autoSave !== 'onChange') return
-  if (reason === 'timer' && (composing || view.composing)) {
-    scheduleAutoSave()
+  if ((composing || view.composing) && compositionTabID === targetId) {
+    deferredAutoSave = { reason, targetId }
     return
   }
   if (targetId === model.id && (!model.file || !model.dirty)) return
@@ -452,11 +472,10 @@ function renderArticle() {
   body.lang = lang
   if (text.length > LARGE_READ_THRESHOLD) {
     const chunks = splitLargeMarkdownChunks(text)
-    const mb = (new Blob([text]).size / (1024 * 1024)).toFixed(2)
     const notice = document.createElement('p')
     notice.className = 'tip'
     notice.setAttribute('role', 'note')
-    notice.textContent = `文稿较大（约 ${mb} MB），已启用轻量阅读渲染以避免卡顿；写作与源码模式保持完整功能。`
+    notice.textContent = '当前为轻量阅读，表格、图片、链接、列表和行内样式未完整渲染。原文保留，可切换到源码查看。'
     body.replaceChildren(notice)
     let footer = null
     if (chunks.length > 1) {
@@ -491,14 +510,22 @@ function renderArticle() {
 
 // Freeze the current article in its reading layout, including unsaved text,
 // without changing the editor mode or the document's save state.
-async function exportPayload() {
+async function exportPayload(expectedTabID = model?.id, requestID = null) {
+  if (composing || view.composing) throw new Error('请先完成当前输入，再导出文稿。')
+  if (!model || model.id !== expectedTabID) throw new Error('当前文稿已切换，请重新导出。')
+  if (requestID !== null && (typeof requestID !== 'string' || !requestID)) throw new Error('导出请求标识无效，请重试。')
+  const tabID = model.id
+  const themeName = model.theme
+  const custom = model.custom
+  const mono = model.mono
+  const themePrefs = model.themePrefs ?? {}
+  const fileName = model.file
   const text = view.state.doc.toString()
   const holder = document.createElement('article')
   holder.id = 'body'
   holder.lang = locale(text)
-  if (model.theme === 'monospace') renderMonospace(holder, text, model.mono, typeset)
+  if (themeName === 'monospace') renderMonospace(holder, text, mono, typeset)
   else typeset(holder, text)
-  await paintCode(holder)
   const root = document.documentElement
   const savedStyle = root.style.cssText
   const surfaces = ['#writing', '#reading'].map(selector => {
@@ -508,14 +535,14 @@ async function exportPayload() {
   const names = ['theme', 'monoAppearance', 'texture', 'codeTone']
   const attributeName = name => 'data-' + name.replace(/[A-Z]/g, character => '-' + character.toLowerCase())
   const saved = Object.fromEntries(names.map(name => [name, root.getAttribute(attributeName(name))]))
-  const savedTheme = model.theme
+  const savedTheme = themeName
   let style
   let surfaceStyle
   const data = {
     theme: '', monoAppearance: '', texture: 'none', codeTone: '',
   }
   try {
-    applyTheme(model.theme, model.custom, model.mono, model.themePrefs ?? {}, 'reading')
+    applyTheme(themeName, custom, mono, themePrefs, 'reading')
     style = root.style.cssText
     surfaceStyle = $('#reading').style.cssText
     data.theme = root.dataset.theme ?? savedTheme
@@ -529,12 +556,12 @@ async function exportPayload() {
       if (saved[name] === null) root.removeAttribute(attributeName(name))
       else root.setAttribute(attributeName(name), saved[name])
     }
-    model.theme = savedTheme
   }
   const heading = holder.querySelector('h1, h2')
-  const base = model.file ? model.file.replace(/\.[^.]+$/, '') : (heading?.textContent?.trim() || '未命名')
+  const base = fileName ? fileName.replace(/\.[^.]+$/, '') : (heading?.textContent?.trim() || '未命名')
   const title = base.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || '未命名'
-  return { html: holder.innerHTML, lang: holder.lang, style, surfaceStyle, data, title, suggestedName: title }
+  await paintCode(holder)
+  return { tabID, requestID, html: holder.innerHTML, lang: holder.lang, style, surfaceStyle, data, title, suggestedName: title }
 }
 
 function setMode(next, force = false, skipTheme = false) {
@@ -645,6 +672,7 @@ async function populate(container, parent, depth, version) {
         branch.open = expanded.has(path) || !!model.path?.startsWith(path + '/')
       } else {
         row.classList.toggle('current', path === model.path)
+        row.setAttribute('aria-current', path === model.path ? 'page' : 'false')
         row.onclick = () => command('leaf', { path })
         fragment.append(row)
       }
@@ -656,7 +684,9 @@ async function populate(container, parent, depth, version) {
 function syncTreeSelection(path = model?.path) {
   const tree = $('#tree')
   for (const row of tree.querySelectorAll('button.entry')) {
-    row.classList.toggle('current', !!path && row.dataset.path === path)
+    const current = !!path && row.dataset.path === path
+    row.classList.toggle('current', current)
+    row.setAttribute('aria-current', current ? 'page' : 'false')
   }
   if (path) {
     for (const summary of tree.querySelectorAll('summary.entry')) {

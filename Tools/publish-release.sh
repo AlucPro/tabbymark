@@ -212,9 +212,9 @@ xattr -dr com.apple.quarantine ~/Applications/TabbyMark.app
 
 ### Intel Macs · Intel 机型说明
 
-Pre-built release archives target Apple Silicon (\`arm64\`). Intel (\`x86_64\`) Macs are fully supported—clone the repo and run \`pnpm install --frozen-lockfile && ./build.sh && ./install.command\` to build natively.
+Pre-built release archives target Apple Silicon (\`arm64\`). Intel (\`x86_64\`) source builds may work, but are not covered by this release verification.
 
-预编译发布包面向 Apple Silicon（\`arm64\`）。Intel（\`x86_64\`）机型完全支持原生编译：克隆仓库后执行 \`pnpm install --frozen-lockfile && ./build.sh && ./install.command\` 即可。
+预编译发布包面向 Apple Silicon（\`arm64\`）。Intel（\`x86_64\`）源码构建或许可行，但未纳入本次发行验收。
 
 ---
 
@@ -267,21 +267,39 @@ if gh release view "$TAG" >/dev/null 2>&1; then
   exit 1
 fi
 
-if CI_STATUS="$(gh run list --commit "$LOCAL_TAG_COMMIT" --limit 5 --json conclusion,status,name,workflowName 2>/dev/null)"; then
-  node -e '
-    const runs = JSON.parse(process.argv[1]);
-    if (!runs.length) {
-      console.warn("Warning: No GitHub Actions runs found for commit " + process.argv[2] + ".");
-    } else if (runs.some(r => r.status !== "completed" || r.conclusion !== "success")) {
-      console.warn("Warning: Not all CI runs succeeded for commit " + process.argv[2] + ":");
-      for (const r of runs) console.warn(`  - ${r.workflowName || r.name}: ${r.status} / ${r.conclusion || "pending"}`);
-    } else {
-      console.log("  CI status: all recent runs succeeded for " + process.argv[2].slice(0, 12) + ".");
-    }
-  ' "$CI_STATUS" "$LOCAL_TAG_COMMIT"
-else
-  echo "Warning: Could not query CI runs via gh run list for $LOCAL_TAG_COMMIT. Ensure CI is green before sharing." >&2
-fi
+CI_STATUS="$(gh run list --commit "$LOCAL_TAG_COMMIT" --limit 100 --json event,headBranch,headSha,status,conclusion,workflowName,createdAt,url)" || {
+  echo "Error: Could not query GitHub Actions for $LOCAL_TAG_COMMIT; refusing to publish." >&2
+  exit 1
+}
+node --input-type=module - "$CI_STATUS" "$LOCAL_TAG_COMMIT" "$TAG" <<'NODE'
+import { validateCIGates } from './Tools/release-gates.mjs'
+const [runsJSON, commit, tag] = process.argv.slice(2)
+try {
+  const accepted = validateCIGates(JSON.parse(runsJSON), { commit, tag })
+  for (const [label, run] of Object.entries(accepted)) {
+    console.log(`  ${label} CI passed: ${run.url}`)
+  }
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
+}
+NODE
 
 "${CMD[@]}"
 echo "Published GitHub Release $TAG."
+
+VERIFY_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tabbymark-verify-release.XXXXXXXX")"
+trap 'rm -f "$NOTES_FILE"; rm -rf "$VERIFY_DIR"' EXIT
+BASE_URL="https://github.com/AlucPro/tabbymark/releases/download/$TAG"
+curl --fail --location --silent --show-error --retry 3 "$BASE_URL/$M_FILENAME" -o "$VERIFY_DIR/$M_FILENAME"
+curl --fail --location --silent --show-error --retry 3 "$BASE_URL/$M_FILENAME.sha256" -o "$VERIFY_DIR/$M_FILENAME.sha256"
+curl --fail --location --silent --show-error --retry 3 "$BASE_URL/manifest.json" -o "$VERIFY_DIR/manifest.json"
+cmp "$MANIFEST_PATH" "$VERIFY_DIR/manifest.json"
+cmp "$SHA_PATH" "$VERIFY_DIR/$M_FILENAME.sha256"
+(cd "$VERIFY_DIR" && shasum -a 256 -c "$M_FILENAME.sha256")
+LATEST_URL="$(curl --fail --location --silent --show-error --output /dev/null --write-out '%{url_effective}' https://github.com/AlucPro/tabbymark/releases/latest)"
+if [[ "$LATEST_URL" != *"/releases/tag/$TAG" ]]; then
+  echo "Error: GitHub latest release points to $LATEST_URL, expected $TAG." >&2
+  exit 1
+fi
+echo "Anonymous download, checksum, manifest, and latest tag verified."

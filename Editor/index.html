@@ -25,6 +25,7 @@
     <button data-action="folder" title="打开文件夹 ⇧⌘O" aria-label="打开文件夹"><svg><use href="#folder"/></svg></button>
     <button data-action="refresh" title="刷新目录 ⌘R" aria-label="刷新目录"><svg><use href="#refresh"/></svg></button>
     <button data-action="new" title="新建文稿 ⌘N" aria-label="新建文稿"><svg><use href="#new"/></svg></button>
+    <button id="file-actions" type="button" aria-label="当前文稿文件操作" title="重命名或移入废纸篓">操作</button>
     <button data-action="sidebar" title="隐藏目录 ⌘\" aria-label="隐藏目录"><svg><use href="#panel"/></svg></button>
   </div>
   <button id="sb-search" data-action="quickOpen" title="快速打开 ⌘K" aria-label="快速打开">
@@ -62,8 +63,8 @@
   <div id="writing"></div>
   <div id="reading" hidden tabindex="0"><main><article id="body"></article></main></div>
   <div id="status">
-    <span id="saved"></span>
-    <button data-action="sample" id="sample">试写示例</button>
+    <span id="saved" role="status" aria-live="polite" aria-atomic="true"></span>
+    <button data-action="sample" id="sample" title="改一句话，再从「文件」导出当前文稿。">试写示例 · 体验排版与导出</button>
     <span id="count"></span>
     <span id="position"></span>
   </div>
@@ -72,7 +73,7 @@
   <div class="query">
     <svg><use href="#search"/></svg>
     <input autofocus autocomplete="off" spellcheck="false" role="combobox" aria-label="文件名或路径"
-      aria-controls="matches" aria-expanded="true" placeholder="输入文件名或路径…">
+      aria-controls="matches" aria-expanded="false" aria-autocomplete="list" placeholder="输入文件名或路径…">
     <button aria-label="关闭快速打开">Esc</button>
   </div>
   <div id="matches" role="listbox" aria-label="匹配的文稿"></div>

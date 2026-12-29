@@ -1,7 +1,7 @@
 {
   "name": "tabbymark",
-  "version": "0.1.1",
-  "buildNumber": 2,
+  "version": "0.1.2",
+  "buildNumber": 3,
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.7.1",
@@ -11,6 +11,7 @@
   "scripts": {
     "version:show": "node Tools/version.mjs show",
     "version:verify": "node Tools/archive.mjs --verify",
+    "release:facts": "node Tools/release-facts.mjs",
     "version:bump": "node Tools/version.mjs bump",
     "package": "./Tools/package.sh",
     "release": "./Tools/package.sh --release",

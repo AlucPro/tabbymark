@@ -11,10 +11,10 @@
 <p align="center">
   <a href="https://github.com/AlucPro/tabbymark/releases/latest"><img src="https://img.shields.io/github/v/release/AlucPro/tabbymark?label=release&color=3b5849" alt="最新版本" /></a>
   <a href="#系统要求"><img src="https://img.shields.io/badge/macOS-14.0%2B-1f2421" alt="macOS 14.0+" /></a>
-  <a href="#为什么原生很重要"><img src="https://img.shields.io/badge/Core-~1.5%20MB%20%2F%20App%20~11.6%20MB-526758" alt="核心约 1.5 MB / 应用约 11.6 MB" /></a>
-  <a href="#为什么原生很重要"><img src="https://img.shields.io/badge/Cold%20Start-~516%20ms-6c7a6e" alt="冷启动约 516 ms" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b5849" alt="MIT 协议" /></a>
 </p>
+
+> **下载前请先了解**：预编译包面向 macOS 14 或更新版本的 Apple Silicon Mac。当前应用界面为简体中文，安装包采用 ad-hoc 签名且未经 Apple 公证，安装指南包含 Gatekeeper 操作步骤。请查看[安装与校验说明](#安装与升级)。
 
 <p align="center">
   <a href="./README.md">English</a> · <strong>简体中文</strong>
@@ -23,7 +23,8 @@
 <p align="center">
   <a href="#安装与升级">立即下载</a> ·
   <a href="#为什么选择-tabbymark">核心亮点</a> ·
-  <a href="#使用指南">使用指南</a>
+  <a href="#使用指南">使用指南</a> ·
+  <a href="./ROADMAP.md">路线图与反馈</a>
 </p>
 
 ---
@@ -60,10 +61,10 @@
 
 ### 本地文件夹、多标签与文内插图
 
-把文字留在你自己的目录里。懒加载侧边栏可快速展开深层目录，多标签栏会在遇到重名文件时自动补齐最短区分路径并在窄窗口下收纳进溢出菜单，`⌘K` 快速打开则能瞬间直达目标文稿。支持粘贴、拖放或通过 `⇧⌘I` 插入本地图片，自动保存至同级 `assets/` 目录并通过受限自定义协议在沙盒边界内渲染。
+把文字留在你自己的目录里。懒加载侧边栏可快速展开深层目录，多标签栏会在遇到重名文件时自动补齐最短区分路径并在窄窗口下收纳进溢出菜单，`⌘K` 快速打开则能瞬间直达目标文稿。支持粘贴、拖放或通过 `⇧⌘I` 插入本地图片，自动保存至同级 `assets/` 目录，并通过 WebKit 自定义协议限制图片读取范围。该机制是 WebKit 层图片隔离，macOS 应用本身未启用 App Sandbox。
 
 <p align="center">
-  <img src="./Assets/showcase/workspace-illustrated.webp" alt="TabbyMark 本地文件夹目录树、多标签栏与沙盒文内图片演示" width="860" />
+  <img src="./Assets/showcase/workspace-illustrated.webp" alt="TabbyMark 本地文件夹目录树、多标签栏与工作区限制的本地图片加载演示" width="860" />
 </p>
 
 ### 稳定可控的 PDF 与长图导出
@@ -76,17 +77,7 @@
 
 ### 为什么原生很重要
 
-以下数据实测于 Apple M1 Pro（16 GB 内存，`-O -whole-module-optimization` 正式编译参数，隔离 `HOME` 环境）：
-
-| 指标 | 实测结果 |
-| --- | --- |
-| 冷启动至可编辑状态 | **~516 ms**（中位数） |
-| 应用包 / 发布 ZIP 体积 | **~11.6 MB** / **~10.6 MB**（其中 `wenkai.woff2` 约 10.04 MB，占比约 86.5%） |
-| 核心体积（不含 `wenkai.woff2`） | **~1.52 MB**（原生 Swift 可执行文件 + Web 核心） |
-| 100 篇文档 / 10 层目录遍历 | **~8.7 ms**（根目录列表约 2.7 ms） |
-| 20 KB 文档标签切换 | **~8 ms**（`0` 次 `#tree` / `#tabs` DOM 重建） |
-| 20 KB 写作 → 阅读切换 | **~26 ms**（首次），**~1 ms**（命中缓存后） |
-| 5 MB 超大文档 | 写作模式打开 **~476 ms**（输入延迟 `< 1 ms`）；阅读模式分块轻量渲染 **56–59 ms** |
+应用使用 Swift（AppKit + WKWebView）构建，编辑普通本地 Markdown 文件。发布包体积请以[发布页](https://github.com/AlucPro/tabbymark/releases/latest)中具体版本 ZIP 的实际字节数为准。性能结果会随设备、文稿、构建版本和测量方法变化，因此不把单次测试数字写成发布承诺。
 
 ---
 
@@ -96,7 +87,7 @@
 
 - **运行环境**：**macOS 14.0（Sonoma）** 及以上版本。
   - GitHub Release 预编译归档面向 **Apple Silicon（`arm64`）**。
-  - **Intel（`x86_64`）** Mac 同样完全支持，可通过[从源码构建](#从源码构建)生成本地原生应用。
+  - 当前不提供 Intel 预编译包。从源码构建在 Intel 上或许可行，但尚未纳入本轮发行验收。
 - **从源码构建环境**：
   - Xcode Command Line Tools（`xcode-select --install`，提供 `swiftc`、`codesign`、`iconutil`、`plutil`）
   - **Node.js `>= 20.19.0`**
@@ -112,7 +103,15 @@ TabbyMark 默认安装在你的**用户应用程序目录**：**`~/Applications/
 
 当前开源发布包采用 **ad-hoc 本地签名**，**尚未经过 Apple Developer ID 公证（notarized）**。通过浏览器下载压缩包后，macOS 会为其附加 `com.apple.quarantine` 隔离属性，Gatekeeper 会阻止直接运行 `install.command` 或启动 `TabbyMark.app`。
 
-请从 **[GitHub Releases](https://github.com/AlucPro/tabbymark/releases/latest)** 下载最新版本，建议核对 `.sha256` 校验值并解压后，在终端依次执行以下命令：
+请从 **[GitHub Releases](https://github.com/AlucPro/tabbymark/releases/latest)** 下载同一版本的 ZIP 与配套 `.sha256` 文件，并放在同一目录。解压前先核对摘要：
+
+```bash
+shasum -a 256 -c "TabbyMark-<版本>-build<构建号>-arm64.zip.sha256"
+```
+
+只有命令显示 `OK` 后才继续。摘要一致可检查文件是否匹配，但不能单独证明发布者身份。若配套文件缺失、浏览器已自动解压，或摘要不一致，请从官方发布页重新下载两个文件；再次不匹配时停止安装。
+
+核对通过后解压，并在终端依次执行：
 
 ```bash
 # 1. 移除解压后 TabbyMark 目录的隔离属性
@@ -143,10 +142,10 @@ xattr -dr com.apple.quarantine ~/Applications/TabbyMark.app
 
 ### 核心写作流程
 
-- **三种专注模式**：在 **写作**（`⌘1`，原位语法渲染）、**源码**（`⌘2`，CodeMirror 6 纯 Markdown）与 **阅读**（`⌘3`，缓存阅读排版）间即时切换。切换模式不会修改原始 Markdown 内容，且每个标签页拥有独立的撤销 / 重做栈。超过 256 KB 的大文档在阅读模式下会自动启用分块轻量渲染以保持流畅。
+- **三种专注模式**：在 **写作**（`⌘1`，原位语法渲染）、**源码**（`⌘2`，CodeMirror 6 纯 Markdown）与 **阅读**（`⌘3`，缓存阅读排版）间即时切换。切换模式不会修改原始 Markdown 内容，且每个标签页拥有独立的撤销 / 重做栈。阅读模式下，超过 262,144 个 JavaScript UTF-16 代码单元的文稿使用轻量渲染，原文仍可查看，但不会执行完整的富文本排版。
 - **多标签工作区**：支持同时打开多个文稿；当存在重名文件时，标签会自动附加最短的父级目录后缀进行区分（例如 `README.md · docs` 与 `README.md · notes`），窗口变窄时多余标签会收纳到溢出菜单中。
 - **`⌘K` 快速打开**：基于增量目录扫描，优先匹配文件名并兼顾最近打开记录。检索采用零臃肿的 **Unicode NFC** 字面量、子序列与路径片段匹配（*注：不包含中文拼音词库*）。
-- **自动保存模式**（位于 **文件 → 自动保存**）：
+- **自动保存模式**（位于 **文件 → 自动保存** / File → Auto Save）：
   - **关闭（手动保存）**
   - **切换标签或失焦时**
   - **停顿 2 秒后（默认）**
@@ -156,7 +155,7 @@ xattr -dr com.apple.quarantine ~/Applications/TabbyMark.app
   - 懒加载文件夹树，支持应用内**新建**、**重命名**与**移到废纸篓**，并自带冲突检查与未保存副本保护。
   - **软链接隔离**：工作区内部指向叶节点 `.md` 的软链接可正常编辑；指向工作区外部的 `.md` 软链接仅以只读预览模式打开并显示提示横幅；目录软链接、失效链接与循环链接会被安全忽略。
   - **POSIX 权限与外部冲突保护**：防止意外覆盖只读文件（`0444`），原子保存时保留原文件权限（例如 `0600`），并在手动保存或自动保存前检测磁盘外部修改，避免草稿被静默覆盖。
-- **试写示例**：可随时通过 **帮助 → 打开试写示例**（或点击状态栏中的「试写示例」按钮）体验排版与主题，无需改动你自己的文稿。
+- **试写示例**：可随时通过 **帮助 → 打开试写示例**（Help → Open Sample Document），或点击状态栏中的「试写示例」按钮，体验排版与主题，无需改动你自己的文稿。
 
 ---
 
@@ -164,21 +163,33 @@ xattr -dr com.apple.quarantine ~/Applications/TabbyMark.app
 
 #### 本地图片
 
-- 支持直接粘贴剪贴板图片、将图片文件拖入编辑器，或按下 **`⇧⌘I`**（**编辑 → 插入图片…**）。
+- 支持直接粘贴剪贴板图片、将图片文件拖入编辑器，或按下 **`⇧⌘I`**（**编辑 → 插入图片…** / Edit → Insert Image…）。可显示本地相对路径 JPG/JPEG、PNG、GIF、WebP 与 AVIF。通过插入操作加入的图片最大为 20 MiB。
 - 图片会自动保存到文稿同级的 **`assets/`** 目录中，生成安全的文件名与有效的相对路径 Markdown 链接。
-- 编辑器与导出窗口仅通过受限自定义协议（`tabbymark-image:`）在当前文档的工作区边界内读取图片，绝不向 `WKWebView` 开放宽泛的本地文件访问权限。
+- 编辑器与导出窗口通过 `tabbymark-image:` WebKit 协议在当前文档的工作区边界内读取图片。这是 WebKit 层图片隔离，macOS 应用本身未启用 App Sandbox。
 
 #### 导出为 PDF 与长图 JPG
 
-点击 **文件 → 导出当前文稿…** 打开独立的导出预览窗口：
+点击 **文件 → 导出当前文稿…**（File → Export Current Document…）打开独立的导出预览窗口：
 
 - **支持格式**：
   - **A4 分页 PDF**（支持纵向 / 横向，保留可搜索的中文文本层）
   - **1240px 固定宽度分页 JPG** 长图
 - **外观选项**：可选择纯白底黑字或跟随当前阅读主题，并可设置纸纹表现。
-- **快照隔离**：导出基于冻结的文稿与图片边界快照进行渲染，主窗口切换或关闭标签页不会破坏正在进行的导出；导出期间应用也会拦截误退出操作。
+- **快照隔离**：导出基于已捕获的文稿与图片边界快照进行渲染，主窗口切换或关闭标签页不会改变已准备好的导出；导出期间应用也会拦截误退出操作。
 - **快捷键**：导出窗口处于焦点状态时，按 `⌘W` 会关闭导出窗口而非主编辑标签。
 - *说明：目前暂不支持导出为 HTML 文件。*
+
+### 支持的文件与 Markdown
+
+| 范围 | 当前行为 |
+| --- | --- |
+| Markdown 文件 | 支持 `.md`、`.markdown`、`.mdown` 与 `.mkd`，编码需为 UTF-8，可带 UTF-8 BOM。旧编码文件请先另存为 UTF-8 副本。 |
+| 大文稿 | 阅读模式在超过 262,144 个 JavaScript UTF-16 代码单元后切换到轻量渲染。此模式不会完整渲染表格、图片、链接、列表和行内样式。原文仍可在写作与源码模式查看。 |
+| Markdown 语法 | 支持标题、段落、强调、列表、引用、表格与围栏代码块。不支持任务列表复选框和脚注。原始 HTML 会转义显示，裸 URL 不自动生成链接。代码高亮支持 JavaScript、TypeScript、JSON、Python 与 Shell。 |
+| 链接 | 支持 HTTP(S) 与文内锚点。不支持在应用中打开相对 Markdown 文稿链接和 `mailto:` 链接。 |
+| 图片 | 可显示本地相对路径 JPG/JPEG、PNG、GIF、WebP 与 AVIF 图片。通过插入功能加入的图片最大为 20 MiB。 |
+| 文件元数据 | 原子保存并在支持时保留 POSIX mode。文件 owner、ACL、扩展属性、硬链接关系和断电后的写入耐久性不作保留保证。 |
+| 隐私边界 | `tabbymark-image:` 将 WebKit 图片读取限制在文稿工作区。macOS 应用未启用 App Sandbox。工作区外 Markdown 软链接为只读。应用不能重命名或移除 `0444` 只读文件。 |
 
 ---
 
@@ -282,7 +293,7 @@ pnpm install --frozen-lockfile
 ./build.sh
 ```
 
-构建完成后，应用包会输出至 `dist/TabbyMark.app`（自动匹配当前 Mac 架构，原生支持 **Apple Silicon** 与 **Intel**）。
+构建完成后，应用包会输出至 `dist/TabbyMark.app`，架构与构建机器一致。Intel 源码构建或许可行，但未纳入本轮发行验收。
 
 #### 字体获取与离线构建
 
@@ -309,6 +320,9 @@ HOME="$(mktemp -d)" ./test.sh
 
 # 核对已打标签的正式归档、校验值、manifest.json 与 Git 标签
 pnpm version:verify <version>
+
+# 从已核验的发布归档计算内部版本与体积事实
+pnpm release:facts <version>
 ```
 
 > 运行 `./test.sh` 时请始终传入隔离的 `HOME` 目录，避免触碰你真实的 `~/.config/tabbymark` 与 `~/Applications/TabbyMark.app`。
@@ -322,10 +336,14 @@ pnpm version:verify <version>
 - **严格的内容安全策略（CSP）**：
   - 编辑器窗口：`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src tabbymark-image:; font-src 'self'; base-uri 'none'; form-action 'none'`
   - 导出窗口额外加入：`frame-src 'none'; object-src 'none'; connect-src 'none'`。
-- **沙盒本地图片**：自定义协议 `tabbymark-image:` 会严格校验工作区边界，避免向 `WKWebView` 赋予宽泛文件读取权限。
+- **工作区限制的本地图片**：自定义协议 `tabbymark-image:` 会严格校验图片读取范围；该机制属于 WebKit 层隔离，macOS 应用未启用 App Sandbox。
 - **文件安全防护**：软链接隔离、POSIX 只读（`0444`）防误覆盖、原子写入保留原权限（如 `0600`）以及外部磁盘修改冲突检测。
 - **安全的配置持久化**：`~/.config/tabbymark/config.json` 采用原子写入并设为 `0600` 权限；遇到损坏配置时会自动备份而非直接清空，且不会覆盖来自更高版本的配置结构。
 - **严格的自定义主题校验**：主题文件上限 64 KiB，并对颜色、字体族及所有尺寸范围执行白名单校验。
+
+### 反馈与建议
+
+请用[缺陷报告表单](https://github.com/AlucPro/tabbymark/issues/new?template=bug.yml)提交可复现的问题，或用[功能建议表单](https://github.com/AlucPro/tabbymark/issues/new?template=feature.yml)说明遇到的任务和阻碍。请尽量使用虚构文稿，并在公开前移除私人文字、个人路径与敏感截图。
 
 ---
 

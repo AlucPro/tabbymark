@@ -139,6 +139,7 @@ export function quickOpen(list, command) {
   function close() {
     generation++
     dialog.close()
+    input.setAttribute('aria-expanded', 'false')
   }
 
   function choose(file) {
@@ -157,6 +158,7 @@ export function quickOpen(list, command) {
     moved = false
     input.value = ''
     dialog.showModal()
+    input.setAttribute('aria-expanded', 'true')
     input.focus()
     render()
     scan(++generation)

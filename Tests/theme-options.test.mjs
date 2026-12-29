@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   PAPER_PALETTES, defaultThemePrefs, effectiveThemeOptions, firstHanChoosesWenkai,
   hanSupportsWeight, normalizeThemePrefs, resetThemeView, resetWholeTheme,
@@ -84,6 +85,51 @@ test('paper palettes carry readable ink, paper, link, selection and code colors'
     assert.equal(parseInt(palette.paper.slice(1, 3), 16) < 128, dark, id + ' paper brightness')
     assert.equal(parseInt(palette.ink.slice(1, 3), 16) > 128, dark, id + ' ink brightness')
   }
+})
+
+test('placeholder and symlink text maintain 4.5:1 contrast in built-in themes', () => {
+  const channel = (hex, index) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16)
+  const rgb = hex => [0, 1, 2].map(index => channel(hex, index))
+  const mix = (a, b, amount) => a.map((value, index) => value * amount + b[index] * (1 - amount))
+  const luminance = color => {
+    const linear = color.map(value => {
+      const channel = value / 255
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  const contrast = (foreground, background) => {
+    const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
+    return (values[0] + 0.05) / (values[1] + 0.05)
+  }
+
+  const builtInThemes = [
+    ['classic', '#ffffff', '#111111', '#646870'],
+    ['paper', '#faf5e9', '#3b3025', '#776551'],
+    ['night', '#1d2229', '#d9e0e7', '#9faebe'],
+    ['monospace light', '#ffffff', '#000000', '#666666'],
+    ['monospace dark', '#000000', '#ffffff', '#aaaaaa'],
+  ]
+  for (const [id, paper, ink, secondary] of builtInThemes) {
+    assert.ok(contrast(rgb(secondary), rgb(paper)) >= 4.5, `${id} secondary contrast`)
+
+    const side = mix(rgb(paper), rgb(ink), 0.968)
+    const entry = mix(rgb(ink), side, 0.048)
+    const badgeBackground = mix(rgb('#e8a33a'), entry, 0.16)
+    const externalBadgeText = mix(rgb('#9a5b00'), rgb(ink), 0.25)
+    assert.ok(contrast(externalBadgeText, badgeBackground) >= 4.5, `${id} external symlink contrast`)
+  }
+
+  for (const [id, palette] of Object.entries(PAPER_PALETTES)) {
+    if (!palette) continue
+    assert.ok(contrast(rgb(palette.secondary), rgb(palette.paper)) >= 4.5, `${id} placeholder contrast`)
+  }
+
+  const css = readFileSync(new URL('../Editor/editor.css', import.meta.url), 'utf8')
+  assert.match(css, /#writing \.cm-placeholder\s*\{\s*color:\s*var\(--secondary\)/)
+  assert.match(css, /\.entry \.symlink-mark\s*\{[^}]*color:\s*var\(--secondary\)/s)
+  assert.match(css, /\.entry \.symlink-mark\.external\s*\{[^}]*color:\s*color-mix\(in srgb, #9a5b00 25%, var\(--ink\)\)/s)
+  assert.match(css, /\.entry \.symlink-mark\.external\s*\{[^}]*background:\s*color-mix\(in srgb, #e8a33a 16%, transparent\)/s)
 })
 
 test('missing Chinese weights are explained and can be replaced', () => {

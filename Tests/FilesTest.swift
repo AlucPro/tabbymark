@@ -19,6 +19,18 @@ func mustFail(_ operation: () throws -> Void, _ message: String) throws {
         let settings = Settings(home: home)
         try settings.load()
         try check(manager.fileExists(atPath: settings.file.path), "missing configuration")
+        func mode(_ url: URL) throws -> Int {
+            (try manager.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue ?? -1
+        }
+        try check(try mode(settings.directory) == 0o700 && mode(settings.themes) == 0o700 && mode(settings.file) == 0o600,
+                  "new settings paths do not have private permissions")
+        try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: settings.directory.path)
+        try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: settings.themes.path)
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: settings.file.path)
+        let securedExisting = Settings(home: home)
+        try securedExisting.load()
+        try check(try mode(settings.directory) == 0o700 && mode(settings.themes) == 0o700 && mode(settings.file) == 0o600,
+                  "existing settings permissions were not repaired before the no-op write")
         let sample = URL(fileURLWithPath: "Themes/forest.json")
         try settings.importTheme(from: sample)
         try check(settings.customThemes().count == 1 && settings.values["theme"] as? String == "user:forest.json", "theme import")
@@ -162,17 +174,21 @@ func mustFail(_ operation: () throws -> Void, _ message: String) throws {
                   "settings not preserved")
         let corrupted = Data("{ broken".utf8)
         try corrupted.write(to: restored.file)
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: restored.file.path)
         let recovered = Settings(home: home)
         try recovered.load()
         let backup = try manager.contentsOfDirectory(at: recovered.directory, includingPropertiesForKeys: nil)
             .first { $0.lastPathComponent.starts(with: "config.broken-") }
         try check(try backup.map { try Data(contentsOf: $0) } == corrupted, "missing broken backup")
+        try check(try backup.map { try mode($0) } == 0o600, "broken configuration backup is not private")
         let future = Data(#"{"version":99,"theme":"future"}"#.utf8)
         try future.write(to: recovered.file)
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: recovered.file.path)
         let oldApp = Settings(home: home)
         try oldApp.load()
         try oldApp.update(["theme": "night"])
         try check(try Data(contentsOf: oldApp.file) == future, "downgrade overwrote config")
+        try check(try mode(oldApp.file) == 0o600, "future configuration permissions were not restricted")
         let unavailable = Settings(home: home.appendingPathComponent("unreadable"))
         try manager.createDirectory(at: unavailable.file, withIntermediateDirectories: true)
         try mustFail({ try unavailable.load() }, "unreadable settings unexpectedly loaded")
@@ -180,6 +196,32 @@ func mustFail(_ operation: () throws -> Void, _ message: String) throws {
         try future.write(to: unavailable.file)
         try unavailable.update(["theme": "paper"])
         try check(try Data(contentsOf: unavailable.file) == future, "failed read allowed subsequent overwrite")
+
+        let linkedHome = home.appendingPathComponent("linked-home", isDirectory: true)
+        let linkedConfigRoot = linkedHome.appendingPathComponent(".config", isDirectory: true)
+        let outsideConfig = home.appendingPathComponent("outside-config", isDirectory: true)
+        try manager.createDirectory(at: linkedConfigRoot, withIntermediateDirectories: true)
+        try manager.createDirectory(at: outsideConfig, withIntermediateDirectories: true)
+        let outsideSettings = Settings(home: outsideConfig)
+        try outsideSettings.load()
+        let preservedExternalConfig = try Data(contentsOf: outsideSettings.file)
+        try manager.createSymbolicLink(at: linkedConfigRoot.appendingPathComponent("tabbymark", isDirectory: true),
+                                       withDestinationURL: outsideSettings.directory)
+        let linkedSettings = Settings(home: linkedHome)
+        try mustFail({ try linkedSettings.load() }, "followed an application settings directory symlink")
+        try check(try Data(contentsOf: outsideSettings.file) == preservedExternalConfig,
+                  "settings directory symlink changed the external config")
+
+        let hardlinkHome = home.appendingPathComponent("hardlink-home", isDirectory: true)
+        try manager.createDirectory(at: hardlinkHome, withIntermediateDirectories: true)
+        let hardlinked = Settings(home: hardlinkHome)
+        try hardlinked.load()
+        let companion = hardlinked.directory.appendingPathComponent("unrelated.json")
+        try manager.linkItem(at: hardlinked.file, to: companion)
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: hardlinked.file.path)
+        try mustFail({ try Settings(home: hardlinkHome).load() }, "accepted a shared configuration hard link")
+        try check(try mode(hardlinked.file) == 0o644 && Data(contentsOf: companion) == Data(contentsOf: hardlinked.file),
+                  "shared configuration hard link was modified")
         print("Files, encoding, conflicts, paths, configuration and rollback passed.")
     }
 }

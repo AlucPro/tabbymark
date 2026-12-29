@@ -54,6 +54,9 @@ import PDFKit
     }
 
     static func run() async throws {
+        func stage(_ label: String) {
+            FileHandle.standardError.write(Data("ExportTest stage: \(label)\n".utf8))
+        }
         let manager = FileManager.default
         let home = manager.temporaryDirectory.appendingPathComponent("TabbyMark-export-\(UUID().uuidString)", isDirectory: true)
         let folder = home.appendingPathComponent("随笔", isDirectory: true)
@@ -81,6 +84,7 @@ import PDFKit
             atomically: true, encoding: .utf8)
         try "# 短稿标题\n\n短文唯一标记。中文正文。\n".write(to: folder.appendingPathComponent("short.md"), atomically: true, encoding: .utf8)
         try "# 另一篇\n\n另一篇唯一标记 OTHER-ONLY。\n".write(to: folder.appendingPathComponent("other.md"), atomically: true, encoding: .utf8)
+        try "# 准备期切换 A\n\n![A 文稿图片](./tall.png)\n\n~~~bash\nprintf 'A-ONLY'\n~~~\n".write(to: folder.appendingPathComponent("race.md"), atomically: true, encoding: .utf8)
         try "# 缺图测试\n\n![缺失的山路](./missing.png)\n\n缺图后的正文 MISSING-AFTER。\n".write(to: folder.appendingPathComponent("missing.md"), atomically: true, encoding: .utf8)
         var deferred = "# 延迟图片\n\n![首图](./tall.png)\n\n"
         for index in 1...250 { deferred += "中间段落编号 \(index)。用于验证长文末尾图片已加载。\n\n" }
@@ -172,6 +176,7 @@ import PDFKit
         try await wait("document.querySelector('#saved').textContent === '未保存'")
         let beforeMode = try await js("return JSON.stringify({ reading: document.querySelector('#reading').hidden, writing: document.querySelector('#writing').hidden })") as? String
         let firstPayload = try await payload()
+        stage("initial payload captured")
         let afterMode = try await js("return JSON.stringify({ reading: document.querySelector('#reading').hidden, writing: document.querySelector('#writing').hidden })") as? String
         guard beforeMode == afterMode else { throw EditorError("export payload changed the editor view") }
         guard let firstHTML = firstPayload["html"] as? String, firstHTML.contains("UNSAVED-END-MARKER"),
@@ -186,11 +191,13 @@ import PDFKit
         try await exportWait(first)
         try await verifyExport(first, "document.querySelector('meta[http-equiv=Content-Security-Policy]')?.content.includes(\"connect-src 'none'\") && !document.querySelector('#export-go').disabled")
         try await verifyExport(first, "document.querySelector('#body').innerText.includes('UNSAVED-END-MARKER')")
-        let exportPage = first.web.url
         first.web.load(URLRequest(url: URL(string: "https://example.invalid/untrusted")!))
-        try await Task.sleep(nanoseconds: 150_000_000)
-        guard first.web.url?.standardizedFileURL == exportPage?.standardizedFileURL else {
-            throw EditorError("export preview accepted an external top-level navigation")
+        try await Task.sleep(nanoseconds: 500_000_000)
+        let previewStillLoaded = try? await first.web.callAsyncJavaScript(
+            "return Boolean(window.tabbymarkExport && document.querySelector('#body')?.innerText.includes('UNSAVED-END-MARKER'))",
+            arguments: [:], in: nil, contentWorld: .page) as? Bool
+        guard previewStillLoaded == true else {
+            throw EditorError("export preview accepted an external top-level navigation to \(String(describing: first.web.url))")
         }
         let firstState = try await exportState(first)
         guard let firstMissing = firstState["missing"] as? [String], firstMissing.isEmpty else {
@@ -214,6 +221,7 @@ import PDFKit
         let pdfFiles = try await first.exportForTesting(format: "pdf", options: firstOptions, to: pdfURL)
         guard pdfFiles.count == 1, let document = PDFDocument(url: pdfFiles[0]) else { throw EditorError("PDF was not created") }
         let pageCount = document.pageCount
+        stage("portrait PDF rendered: pages=\(pageCount)")
         guard pageCount > 1 else { throw EditorError("The long test document did not paginate: \(pageCount)") }
         let text = document.string ?? ""
         guard !text.contains("另一篇唯一标记"), text.contains("UNSAVED-END-MARKER") else {
@@ -486,6 +494,7 @@ import PDFKit
         guard focusBefore?.contains("cm-content") == true else { throw EditorError("editor was not focused before export") }
         let knownWindows = Set(NSApp.windows.map { ObjectIdentifier($0) })
         editor.beginExport()
+        editor.beginExport()
         var opened: NSWindow?
         for _ in 0..<200 {
             opened = NSApp.windows.first { !knownWindows.contains(ObjectIdentifier($0)) && $0.title.hasPrefix("导出 · ") }
@@ -505,6 +514,10 @@ import PDFKit
             try await Task.sleep(nanoseconds: 25_000_000)
         }
         guard menuExportLoaded else { throw EditorError("editor.beginExport did not load the current document") }
+        let duplicatePreviews = NSApp.windows.filter {
+            !knownWindows.contains(ObjectIdentifier($0)) && $0.title.hasPrefix("导出 · ")
+        }
+        guard duplicatePreviews.count == 1 else { throw EditorError("repeated clicks opened \(duplicatePreviews.count) export previews") }
         _ = try? await openedWeb.callAsyncJavaScript("document.querySelector('#export-cancel').click(); return true",
             arguments: [:], in: nil, contentWorld: .page)
         var exportClosed = false
@@ -518,6 +531,46 @@ import PDFKit
         guard focusAfter == focusBefore else { throw EditorError("export cancel did not restore editor focus") }
         guard session.dirty else { throw EditorError("opening export cleared the unsaved marker") }
         try await verify("issues.length === 0")
+
+        // Freeze document identity, title, theme, body and image scheme before lazy grammar loading.
+        _ = try await js("await tabbymark.command('leaf', {path:'race.md'}); return true")
+        try await wait("document.querySelector('.cm-content').textContent.includes('A-ONLY')")
+        _ = try await js("document.querySelector('#themes').value='classic'; await tabbymark.command('theme'); return true")
+        try await wait("document.documentElement.dataset.theme === 'classic'")
+        let raceTabID = session.id
+        let raceRequestID = "test-export-request-1"
+        let raceImages = session.imageSnapshot(for: raceTabID)
+        guard raceImages?.tabID == raceTabID else { throw EditorError("export preparation did not capture source image boundary") }
+        stage("starting preparation race with lazy grammar")
+        let raceValue = try await web.callAsyncJavaScript("""
+        const pending = window.tabbymark.exportPayload(raceTabID, raceRequestID)
+        await window.tabbymark.command('leaf', {path:'other.md'})
+        document.querySelector('#themes').value='night'
+        await window.tabbymark.command('theme')
+        return await pending
+        """, arguments: ["raceTabID": raceTabID, "raceRequestID": raceRequestID], in: nil, contentWorld: .page) as? JSON
+        stage("preparation race returned")
+        let raceHTML = raceValue?["html"] as? String ?? ""
+        let raceData = raceValue?["data"] as? JSON ?? [:]
+        let raceChecks = [
+            "tab=\(raceValue?["tabID"] as? String == raceTabID)",
+            "request=\(raceValue?["requestID"] as? String == raceRequestID)",
+            "name=\(raceValue?["suggestedName"] as? String ?? "nil")",
+            "A=\(raceHTML.contains("A-ONLY"))",
+            "B=\(raceHTML.contains("OTHER-ONLY"))",
+            "image=\(raceHTML.contains("tabbymark-image://\(raceTabID)/tall.png"))",
+            "theme=\(raceData["theme"] as? String ?? "nil")",
+            "alive=\(session.containsTab(raceTabID))"
+        ].joined(separator: ", ")
+        guard raceValue?["tabID"] as? String == raceTabID,
+              raceValue?["requestID"] as? String == raceRequestID,
+              raceValue?["suggestedName"] as? String == "race",
+              raceHTML.contains("A-ONLY"), !raceHTML.contains("OTHER-ONLY"),
+              raceHTML.contains("tabbymark-image://\(raceTabID)/.%2Ftall.png"),
+              raceData["theme"] as? String == "classic", session.containsTab(raceTabID) else {
+            throw EditorError("export preparation snapshot mismatch: \(raceChecks)")
+        }
+        _ = try await js("document.querySelector('#themes').value='classic'; await tabbymark.command('theme'); return true")
 
         // CR-P0-03 & CR-P1-07 regressions:
         // 1. Snapshot isolation: closing the source tab in the main window must not break export images.

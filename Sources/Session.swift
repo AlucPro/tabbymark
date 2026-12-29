@@ -11,6 +11,8 @@ final class Session {
             didSet { dirty = document.changed(draft) }
         }
         private(set) var dirty = false
+        var isComposing = false
+        var compositionSequence = 0
         var placeholder: Bool
         init(_ document: Document = Document(), placeholder: Bool = false) {
             self.placeholder = placeholder
@@ -26,6 +28,10 @@ final class Session {
     private var selected = 0
     private var active: Tab { tabs[selected] }
     var id: String { active.id }
+    func containsTab(_ tabID: String) -> Bool { tabs.contains { $0.id == tabID } }
+    func documentURL(for tabID: String) -> URL? {
+        tabs.first { $0.id == tabID }?.document.url?.standardizedFileURL
+    }
     var document: Document { active.document }
     var draft: String { active.draft }
     var count: Int { tabs.count }
@@ -141,6 +147,13 @@ final class Session {
 
     @discardableResult
     func open(_ target: URL?, folder: Bool = false) throws -> Bool {
+        if active.isComposing {
+            let selectingCurrent = !folder && target.flatMap { tabIndex(for: $0) } == selected
+            if !selectingCurrent {
+                notice = "请先完成当前输入，再切换文稿或目录。"
+                return false
+            }
+        }
         if let target, folder {
             try LocalFiles.check(target, directory: true)
             if root?.path == target.path { return false }
@@ -170,6 +183,7 @@ final class Session {
     }
 
     private func save(_ tab: Tab, as copy: Bool = false) throws -> Bool {
+        guard !tab.isComposing else { throw EditorError("请先完成当前输入，再保存文稿。") }
         let document = tab.document
         var destination = document.url
         var panelConfirmed = false
@@ -202,6 +216,10 @@ final class Session {
     }
 
     private func mayLeave(_ candidates: [Tab]) -> Bool {
+        guard !candidates.contains(where: \.isComposing) else {
+            notice = "请先完成当前输入，再关闭或退出。"
+            return false
+        }
         var pending = candidates.filter { $0.dirty }
         guard !pending.isEmpty else { return true }
         return withLeaveAlert {
@@ -329,7 +347,7 @@ final class Session {
     }
 
     private func autoSaveTab(_ tab: Tab) -> JSON? {
-        guard !tab.document.readOnly, let url = tab.document.url, tab.dirty else { return nil }
+        guard !tab.isComposing, !tab.document.readOnly, let url = tab.document.url, tab.dirty else { return nil }
         if tab.document.diskChanged() {
             notice = "磁盘版本已更改，已暂停自动保存“\(url.lastPathComponent)”。请另存为或重新打开。"
             return ["status": "conflict", "id": tab.id, "notice": notice ?? ""]
@@ -368,6 +386,37 @@ final class Session {
     func handle(_ message: JSON) throws -> Any? {
         guard let action = message["type"] as? String else { return nil }
         if action == "start" { return state() }
+        if action == "composition",
+           let tab = tabs.first(where: { $0.id == message["id"] as? String }) {
+            let composing = message["composing"] as? Bool ?? false
+            let sequence = message["sequence"] as? Int ?? 0
+            if !tab.document.readOnly {
+                if composing {
+                    guard sequence > tab.compositionSequence else {
+                        return ["id": tab.id, "sequence": tab.compositionSequence, "stale": true]
+                    }
+                    tab.compositionSequence = sequence
+                    tab.isComposing = true
+                } else {
+                    guard sequence == tab.compositionSequence else {
+                        return ["id": tab.id, "sequence": tab.compositionSequence, "stale": true]
+                    }
+                    let wasDirty = tab.dirty
+                    if let text = message["text"] as? String {
+                        tab.placeholder = false
+                        tab.draft = text
+                    }
+                    tab.isComposing = false
+                    if wasDirty != tab.dirty { onUpdate?() }
+                }
+            }
+            return ["id": tab.id, "sequence": tab.compositionSequence, "dirty": tab.dirty]
+        }
+        let navigationActions: Set<String> = ["selectTab", "closeTab", "nextTab", "previousTab", "leaf", "open", "folder", "restore", "new", "sample", "create", "rename", "trash", "save", "saveAs"]
+        if active.isComposing && navigationActions.contains(action) {
+            notice = "请先完成当前输入，再切换文稿或目录。"
+            return state()
+        }
         if action == "change", let tab = tabs.first(where: { $0.id == message["id"] as? String }),
            let text = message["text"] as? String {
             guard !tab.document.readOnly else { return nil }
@@ -525,7 +574,13 @@ final class Session {
     }
 
     func imageSnapshot(for tabID: String? = nil) -> ExportImageSnapshot? {
-        let target = tabID.flatMap { id in tabs.first { $0.id == id } } ?? active
+        let target: Tab
+        if let tabID {
+            guard let found = tabs.first(where: { $0.id == tabID }) else { return nil }
+            target = found
+        } else {
+            target = active
+        }
         guard let base = target.document.url?.deletingLastPathComponent() ?? root else { return nil }
         let boundary = root.flatMap { LocalFiles.contains(base, in: $0) ? $0 : nil } ?? base
         return ExportImageSnapshot(tabID: target.id, base: base, root: boundary)
@@ -544,7 +599,7 @@ final class Session {
     }
 }
 
-struct ExportImageSnapshot {
+struct ExportImageSnapshot: Equatable {
     let tabID: String
     let base: URL
     let root: URL

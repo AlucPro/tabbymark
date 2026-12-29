@@ -1,0 +1,86 @@
+name: Bug report / 缺陷报告
+description: Report a reproducible problem in TabbyMark / 报告可复现的问题
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach private notes or sensitive files. Please remove personal paths and document text from screenshots and logs.
+        请勿上传私人文稿或敏感文件。截图和日志请先移除个人路径与文稿内容。
+  - type: input
+    id: version
+    attributes:
+      label: TabbyMark version / 版本
+      description: Write "not installed yet" if the app did not open. / 尚未启动应用时请写“尚未安装或启动”。
+      placeholder: "0.1.1 (build 2) or not installed yet"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac chip / 系统版本与芯片
+      placeholder: "macOS 15.x, Apple M-series"
+    validations:
+      required: false
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did you get stuck? / 卡在哪一步？
+      options:
+        - Download or checksum / 下载或校验
+        - Install or first launch / 安装或首次启动
+        - Open or edit a document / 打开或编辑文稿
+        - Save or switch documents / 保存或切换文稿
+        - Read or adjust a theme / 阅读或调整主题
+        - Export PDF or JPG / 导出 PDF 或 JPG
+        - Other / 其他
+    validations:
+      required: false
+  - type: input
+    id: input-method
+    attributes:
+      label: Input method, if relevant / 如相关，请填写输入法
+      placeholder: "macOS Pinyin / Japanese Kotoeri / not applicable"
+    validations:
+      required: false
+  - type: input
+    id: document-size
+    attributes:
+      label: Approximate document size / 文稿规模（约）
+      description: Character count or file size only; do not attach the document. / 只填字符数或文件大小，不要上传文稿。
+      placeholder: "about 80,000 characters or 500 KiB"
+    validations:
+      required: false
+  - type: dropdown
+    id: output-format
+    attributes:
+      label: Export format, if relevant / 如相关，请填写导出格式
+      options:
+        - Not applicable / 不适用
+        - PDF
+        - JPG
+        - Both / 两者
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Use a small synthetic document where possible. / 尽量使用虚构的小文稿。
+      placeholder: "1. Open…\n2. Choose…\n3. Observe…"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result / 预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence / 脱敏证据
+      description: Include only details that do not expose private content. / 仅提供不会暴露私人内容的证据。
+    validations:
+      required: false
